@@ -1,0 +1,124 @@
+@import "tailwindcss";
+@import "@fontsource/cormorant-garamond/400.css";
+@import "@fontsource/cormorant-garamond/500.css";
+@import "@fontsource/cormorant-garamond/600.css";
+@import "@fontsource/cormorant-garamond/400-italic.css";
+@import "@fontsource/cormorant-garamond/500-italic.css";
+@import "@fontsource/plus-jakarta-sans/400.css";
+@import "@fontsource/plus-jakarta-sans/500.css";
+@import "@fontsource/plus-jakarta-sans/600.css";
+@import "@fontsource/plus-jakarta-sans/700.css";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/500.css";
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-obsidian: #0B0D0E;
+  --color-charcoal: #121517;
+  --color-graphite: #191D20;
+  --color-alabaster: #F5F3EE;
+  --color-stone: #ECE8DF;
+  --color-ink-light: #F3F1EC;
+  --color-ink-muted-dark: #9FA4A8;
+  --color-ink-dark: #14171A;
+  --color-ink-muted-light: #4E555B;
+  --color-brass: #C5A267;
+  --color-brass-soft: #DEC088;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-obsidian);
+    color: var(--color-ink-light);
+    scroll-behavior: smooth;
+    scrollbar-color: rgba(197, 162, 103, 0.45) #0B0D0E;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-obsidian);
+    color: var(--color-ink-light);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: rgba(197, 162, 103, 0.28);
+    color: #F3F1EC;
+  }
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+  font-variant-numeric: lining-nums;
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.paper-grain-dark {
+  background-image: url('/images/paper-dark-linen.webp');
+  background-size: 460px auto;
+  background-repeat: repeat;
+}
+
+.paper-grain-light {
+  background-image: linear-gradient(rgba(245, 243, 238, 0.85), rgba(245, 243, 238, 0.85)),
+    url('/images/paper-oatmeal.webp');
+  background-size: auto, 460px auto;
+  background-repeat: no-repeat, repeat;
+}
+
+.paper-grain-stone {
+  background-image: linear-gradient(rgba(236, 232, 223, 0.86), rgba(236, 232, 223, 0.86)),
+    url('/images/paper-oatmeal.webp');
+  background-size: auto, 460px auto;
+  background-repeat: no-repeat, repeat;
+}
+
+.atelier-perspective {
+  perspective: 1400px;
+}
+
+.atelier-preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes atelierFilmstrip {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.filmstrip-track {
+  animation: atelierFilmstrip 34s linear infinite;
+  will-change: transform;
+}
+
+.filmstrip-wrap:hover .filmstrip-track {
+  animation-play-state: paused !important;
+}
+
+.below-fold-section {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 640px;
+}
