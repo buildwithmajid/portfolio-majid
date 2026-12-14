@@ -8,7 +8,7 @@ export default function CinemaCursor() {
   const dotRef = useRef(null);
   const labelRef = useRef(null);
 
-  const enabled = !tier.isTouch && !tier.isMobile && !tier.reducedMotion;
+  const enabled = !tier.isTouch && !tier.isMobile;
 
   useEffect(() => {
     if (!enabled) return undefined;

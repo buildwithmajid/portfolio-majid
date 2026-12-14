@@ -30,19 +30,23 @@ export default function CraftSection({ onOpenProject }) {
         refreshPriority: 3,
         onUpdate: (self) => {
           scrollStore.craftProgress = self.progress;
-          scrollStore.webglActive = self.progress < 0.92;
+          scrollStore.webglActive = false;
           if (self.progress > 0.45) {
             scrollStore.activeChapter = 3;
           }
-          if (surfaceRef.current && !tier.reducedMotion) {
-            const insetX = (1 - self.progress) * (tier.isMobile ? 2.5 : 4.5);
-            const radius = (1 - self.progress) * 28;
-            surfaceRef.current.style.clipPath = `inset(0% ${insetX.toFixed(2)}% 0% ${insetX.toFixed(2)}% round ${radius.toFixed(1)}px)`;
+          if (surfaceRef.current) {
+            if (self.progress >= 0.995) {
+              surfaceRef.current.style.clipPath = 'none';
+            } else {
+              const insetX = (1 - self.progress) * (tier.isMobile ? 2.5 : 4.5);
+              const radius = (1 - self.progress) * 28;
+              surfaceRef.current.style.clipPath = `inset(0% ${insetX.toFixed(2)}% 0% ${insetX.toFixed(2)}% round ${radius.toFixed(1)}px)`;
+            }
           }
         },
       });
 
-      // Keep activeChapter = 3 while reading Craft, and sleep WebGL once fully opaque on Limestone
+      // Keep activeChapter = 3 while reading Craft
       ScrollTrigger.create({
         trigger: outerRef.current,
         start: 'top 30%',
@@ -57,13 +61,12 @@ export default function CraftSection({ onOpenProject }) {
           scrollStore.webglActive = false;
         },
         onLeaveBack: () => {
-          scrollStore.webglActive = true;
           scrollStore.craftProgress = 0;
         },
       });
 
       // Subtle architectural parallax on the 4K studio portrait (overscanned so edges never gap)
-      if (photoRef.current && !tier.reducedMotion && !tier.isMobile) {
+      if (photoRef.current && !tier.isMobile) {
         gsap.fromTo(
           photoRef.current,
           { yPercent: -4, scale: 1.12 },
@@ -83,56 +86,54 @@ export default function CraftSection({ onOpenProject }) {
       }
 
       // Choreographed drawing hairlines & staggered pillar reveals (once)
-      if (!tier.reducedMotion) {
-        gsap.utils.toArray('.craft-rule', outerRef.current).forEach((rule) => {
-          gsap.fromTo(
-            rule,
-            { scaleX: 0, transformOrigin: 'left center' },
-            {
-              scaleX: 1,
-              duration: 0.9,
-              ease: 'power3.out',
-              scrollTrigger: {
-                trigger: rule,
-                start: 'top 90%',
-                once: true,
-              },
-            }
-          );
-        });
+      gsap.utils.toArray('.craft-rule', outerRef.current).forEach((rule) => {
+        gsap.fromTo(
+          rule,
+          { scaleX: 0, transformOrigin: 'left center' },
+          {
+            scaleX: 1,
+            duration: 0.9,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: rule,
+              start: 'top 90%',
+              once: true,
+            },
+          }
+        );
+      });
 
-        gsap.utils.toArray('.craft-reveal', outerRef.current).forEach((el) => {
-          gsap.fromTo(
-            el,
-            { y: 24, opacity: 0 },
-            {
-              y: 0,
-              opacity: 1,
-              duration: 0.78,
-              ease: 'power3.out',
-              scrollTrigger: {
-                trigger: el,
-                start: 'top 88%',
-                once: true,
-              },
-            }
-          );
-        });
-      }
+      gsap.utils.toArray('.craft-reveal', outerRef.current).forEach((el) => {
+        gsap.fromTo(
+          el,
+          { y: 24, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.78,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: el,
+              start: 'top 88%',
+              once: true,
+            },
+          }
+        );
+      });
     }, outerRef);
 
     return () => ctx.revert();
-  }, [tier.isMobile, tier.reducedMotion]);
+  }, [tier.isMobile]);
 
   const portraitSrc = tier.isMobile
     ? '/images/studio-craft-mobile.webp'
     : '/images/studio-craft-2k.webp';
 
   return (
-    <section id="craft" ref={outerRef} className="relative z-30 bg-transparent">
+    <section id="craft" ref={outerRef} className="relative z-30 bg-[#060708]">
       <div
         ref={surfaceRef}
-        className="limestone-surface text-[#111316] pt-28 sm:pt-32 pb-20 sm:pb-28 will-change-[clip-path]"
+        className="limestone-surface text-[#111316] pt-28 sm:pt-32 pb-20 sm:pb-28"
       >
         <div className="max-w-[1320px] mx-auto px-5 sm:px-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">

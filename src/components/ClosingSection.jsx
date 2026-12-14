@@ -12,18 +12,17 @@ import Magnetic from './Magnetic';
 
 gsap.registerPlugin(ScrollTrigger);
 
-export default function ClosingSection({ webglFallback = false }) {
+export default function ClosingSection() {
   const { t } = useLanguage();
   const tier = useMemo(() => detectDeviceTier(), []);
-  const use3dSanctuary = tier.canPinCinema && !webglFallback;
   const outerRef = useRef(null);
   const shutterRef = useRef(null);
   const [copied, setCopied] = useState(false);
   const [videoVisible, setVideoVisible] = useState(false);
 
-  // Lazy-load fallback inline ambient video on mobile/non-WebGL devices
+  // Lazy-load subtle ambient finale video right before footer scrolls into view
   useEffect(() => {
-    if (use3dSanctuary || !tier.canPlayAmbientVideo || !outerRef.current) return undefined;
+    if (!tier.canPlayAmbientVideo || !outerRef.current) return undefined;
     const io = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
@@ -31,11 +30,11 @@ export default function ClosingSection({ webglFallback = false }) {
           io.disconnect();
         }
       },
-      { rootMargin: '320px 0px' }
+      { rootMargin: '360px 0px' }
     );
     io.observe(outerRef.current);
     return () => io.disconnect();
-  }, [tier.canPlayAmbientVideo, use3dSanctuary]);
+  }, [tier.canPlayAmbientVideo]);
 
   useEffect(() => {
     if (!outerRef.current) return undefined;
@@ -46,51 +45,49 @@ export default function ClosingSection({ webglFallback = false }) {
         end: 'top 15%',
         scrub: 0.45,
         refreshPriority: 1,
-        onEnter: () => {
-          if (use3dSanctuary) scrollStore.webglActive = true;
-        },
         onUpdate: (self) => {
           scrollStore.closingProgress = self.progress;
           if (self.progress > 0.25) {
             scrollStore.activeChapter = 5;
-            scrollStore.webglActive = use3dSanctuary;
           }
-          if (shutterRef.current && !tier.reducedMotion) {
-            const insetX = (1 - self.progress) * (tier.isMobile ? 2.5 : 4.5);
-            const radius = (1 - self.progress) * 28;
-            shutterRef.current.style.clipPath = `inset(0% ${insetX.toFixed(2)}% 0% ${insetX.toFixed(2)}% round ${radius.toFixed(1)}px)`;
+          if (shutterRef.current) {
+            if (self.progress >= 0.995) {
+              shutterRef.current.style.clipPath = 'none';
+            } else {
+              const insetX = (1 - self.progress) * (tier.isMobile ? 2.5 : 4.5);
+              const radius = (1 - self.progress) * 28;
+              shutterRef.current.style.clipPath = `inset(0% ${insetX.toFixed(2)}% 0% ${insetX.toFixed(2)}% round ${radius.toFixed(1)}px)`;
+            }
           }
         },
         onLeaveBack: () => {
           scrollStore.closingProgress = 0;
           scrollStore.activeChapter = 4;
-          scrollStore.webglActive = false;
         },
       });
-      if (!tier.reducedMotion) {
-        const words = gsap.utils.toArray('.closing-word', outerRef.current);
-        if (words.length > 0) {
-          gsap.fromTo(
-            words,
-            { yPercent: 108, opacity: 0 },
-            {
-              yPercent: 0,
-              opacity: 1,
-              duration: 0.85,
-              stagger: 0.065,
-              ease: 'power4.out',
-              scrollTrigger: {
-                trigger: outerRef.current,
-                start: 'top 78%',
-                once: true,
-              },
-            }
-          );
-        }
+
+      const words = gsap.utils.toArray('.closing-word', outerRef.current);
+      if (words.length > 0) {
+        gsap.fromTo(
+          words,
+          { yPercent: 108, opacity: 0 },
+          {
+            yPercent: 0,
+            opacity: 1,
+            duration: 0.85,
+            stagger: 0.065,
+            ease: 'power4.out',
+            scrollTrigger: {
+              trigger: outerRef.current,
+              start: 'top 78%',
+              once: true,
+            },
+          }
+        );
       }
     }, outerRef);
     return () => ctx.revert();
-  }, [tier.isMobile, tier.reducedMotion, t.closing.heading]);
+  }, [tier.isMobile, t.closing.heading]);
 
   const handleCopyEmail = async () => {
     try {
@@ -118,16 +115,14 @@ export default function ClosingSection({ webglFallback = false }) {
     <footer
       id="contact"
       ref={outerRef}
-      className={`relative z-30 ${use3dSanctuary ? 'bg-transparent' : 'bg-[#EAE7E1]'}`}
+      className="relative z-30 bg-[#EAE7E1]"
     >
       <div
         ref={shutterRef}
-        className={`relative overflow-hidden text-[#F2F0EB] pt-28 sm:pt-36 pb-14 will-change-[clip-path] ${
-          use3dSanctuary ? 'bg-transparent min-h-svh flex flex-col justify-end' : 'bg-[#060708]'
-        }`}
+        className="relative overflow-hidden bg-[#060708] text-[#F2F0EB] pt-28 sm:pt-36 pb-14 sm:min-h-[92vh] flex flex-col justify-end"
       >
-        {/* Mobile/Fallback Inline Ambient Video (Desktop uses live 3D WebGL Sanctuary Portal + Mirror Floor!) */}
-        {!use3dSanctuary && videoVisible && tier.canPlayAmbientVideo && (
+        {/* Subtle Slow Ambient Video Layer */}
+        {videoVisible && tier.canPlayAmbientVideo && (
           <video
             aria-hidden="true"
             autoPlay
@@ -135,20 +130,16 @@ export default function ClosingSection({ webglFallback = false }) {
             loop
             playsInline
             preload="metadata"
-            className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-38"
+            className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-34"
           >
             <source src="/media/ambient-finale.mp4" type="video/mp4" />
           </video>
         )}
 
-        {/* Readability Scrim (translucent on Desktop so 3D mirror floor, columns & live VideoTexture shine through!) */}
+        {/* Warm Obsidian Editorial Readability Scrim */}
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-0 ${
-            use3dSanctuary
-              ? 'bg-gradient-to-t from-[#06070a]/92 via-[#06070a]/22 to-[#06070a]/42'
-              : 'bg-[radial-gradient(circle_at_24%_32%,rgba(217,164,100,0.16),transparent_48%),linear-gradient(to_top,#060708_8%,rgba(6,7,8,0.68)_55%,rgba(6,7,8,0.86)_100%)]'
-          }`}
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_24%_32%,rgba(217,164,100,0.16),transparent_48%),linear-gradient(to_top,#060708_8%,rgba(6,7,8,0.68)_55%,rgba(6,7,8,0.88)_100%)]"
         />
 
         <div className="relative z-10 max-w-[1320px] mx-auto px-5 sm:px-10 space-y-16">

@@ -4,7 +4,7 @@ import { detectDeviceTier } from '../lib/deviceTier';
 export default function Magnetic({ children, strength = 0.24, maxOffset = 8, className = '' }) {
   const tier = useMemo(() => detectDeviceTier(), []);
   const wrapRef = useRef(null);
-  const active = !tier.isTouch && !tier.reducedMotion;
+  const active = !tier.isTouch;
 
   const handleMove = (e) => {
     if (!active || !wrapRef.current) return;

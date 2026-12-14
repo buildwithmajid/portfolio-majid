@@ -1,9 +1,8 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Award, ExternalLink } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
-import { detectDeviceTier } from '../lib/deviceTier';
 import { safeExternalUrl } from '../lib/safeUrl';
 import { playShutterClick } from '../lib/cinemaAudio';
 import { scrollStore } from '../lib/scrollStore';
@@ -47,7 +46,6 @@ function LedgerGroup({ title, items }) {
 
 export default function JourneySection() {
   const { t } = useLanguage();
-  const tier = useMemo(() => detectDeviceTier(), []);
   const sectionRef = useRef(null);
 
   useEffect(() => {
@@ -68,45 +66,43 @@ export default function JourneySection() {
         },
       });
 
-      if (!tier.reducedMotion) {
-        gsap.utils.toArray('.journey-rule', sectionRef.current).forEach((rule) => {
-          gsap.fromTo(
-            rule,
-            { scaleX: 0, transformOrigin: 'left center' },
-            {
-              scaleX: 1,
-              duration: 0.9,
-              ease: 'power3.out',
-              scrollTrigger: {
-                trigger: rule,
-                start: 'top 90%',
-                once: true,
-              },
-            }
-          );
-        });
+      gsap.utils.toArray('.journey-rule', sectionRef.current).forEach((rule) => {
+        gsap.fromTo(
+          rule,
+          { scaleX: 0, transformOrigin: 'left center' },
+          {
+            scaleX: 1,
+            duration: 0.9,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: rule,
+              start: 'top 90%',
+              once: true,
+            },
+          }
+        );
+      });
 
-        gsap.utils.toArray('.journey-row', sectionRef.current).forEach((row) => {
-          gsap.fromTo(
-            row,
-            { y: 20, opacity: 0 },
-            {
-              y: 0,
-              opacity: 1,
-              duration: 0.72,
-              ease: 'power3.out',
-              scrollTrigger: {
-                trigger: row,
-                start: 'top 90%',
-                once: true,
-              },
-            }
-          );
-        });
-      }
+      gsap.utils.toArray('.journey-row', sectionRef.current).forEach((row) => {
+        gsap.fromTo(
+          row,
+          { y: 20, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.72,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: row,
+              start: 'top 90%',
+              once: true,
+            },
+          }
+        );
+      });
     }, sectionRef);
     return () => ctx.revert();
-  }, [tier.reducedMotion]);
+  }, []);
 
   return (
     <section

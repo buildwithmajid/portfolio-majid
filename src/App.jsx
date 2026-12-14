@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import gsap from 'gsap';
@@ -32,7 +32,6 @@ function HomePage() {
   const [webglFallback, setWebglFallback] = useState(false);
 
   const lenisRef = useRef(null);
-  const jumpHandlerRef = useRef(null);
 
   const filteredProjects = useMemo(() => {
     if (activeFilter === 'all') return t.projects;
@@ -44,23 +43,13 @@ function HomePage() {
     [activeProjectId, t.projects]
   );
 
-  const registerJumpHandler = useCallback((fn) => {
-    jumpHandlerRef.current = fn;
-  }, []);
-
-  const handleJumpToIndex = useCallback((idx) => {
-    if (typeof jumpHandlerRef.current === 'function') {
-      jumpHandlerRef.current(idx);
-    }
-  }, []);
-
   // Master Lenis + GSAP ScrollTrigger Ticker Sync (desktop pointer devices)
   useEffect(() => {
     const tier = detectDeviceTier();
     if (tier.isTouch || tier.isMobile) return undefined;
 
     const lenis = new Lenis({
-      duration: tier.reducedMotion ? 0.72 : 1.12,
+      duration: 1.08,
       easing: (x) => Math.min(1, 1.001 - Math.pow(2, -10 * x)),
       smoothWheel: true,
       wheelMultiplier: 0.92,
@@ -132,12 +121,7 @@ function HomePage() {
     <div className="min-h-screen bg-[#060708] text-[#F2F0EB] overflow-x-clip">
       <OpeningCurtain />
       <CinemaCursor />
-      <CinemaStageCanvas
-        projects={filteredProjects}
-        onSelectProject={setActiveProjectId}
-        onJumpToIndex={handleJumpToIndex}
-        onWebglFallback={setWebglFallback}
-      />
+      <CinemaStageCanvas onWebglFallback={setWebglFallback} />
       <Navbar />
       <main className="relative z-10">
         <HeroSection webglFallback={webglFallback} />
@@ -146,14 +130,12 @@ function HomePage() {
           onFilterChange={setActiveFilter}
           filteredProjects={filteredProjects}
           onOpenProject={setActiveProjectId}
-          registerJumpHandler={registerJumpHandler}
-          webglFallback={webglFallback}
         />
         <CraftSection onOpenProject={setActiveProjectId} />
         <BehindTheBuildDeck onOpenProject={setActiveProjectId} />
         <JourneySection />
       </main>
-      <ClosingSection webglFallback={webglFallback} />
+      <ClosingSection />
       <ProjectDrawer project={activeProject} onClose={() => setActiveProjectId(null)} />
     </div>
   );
@@ -162,7 +144,7 @@ function HomePage() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <MotionConfig reducedMotion="user">
+      <MotionConfig reducedMotion="never">
         <LanguageProvider>
           <BrowserRouter>
             <Suspense fallback={<div className="min-h-screen bg-[#060708]" />}>

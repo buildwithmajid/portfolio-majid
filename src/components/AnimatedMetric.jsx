@@ -1,9 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { detectDeviceTier } from '../lib/deviceTier';
 import { formatMetricFrame, parseMetricValue } from '../lib/metricParser';
 
 export default function AnimatedMetric({ value, className = '' }) {
-  const tier = useMemo(() => detectDeviceTier(), []);
   const parsed = useMemo(() => parseMetricValue(value), [value]);
   const [display, setDisplay] = useState(value);
   const elRef = useRef(null);
@@ -15,7 +13,7 @@ export default function AnimatedMetric({ value, className = '' }) {
   }, [value]);
 
   useEffect(() => {
-    if (!parsed || tier.reducedMotion || !elRef.current) return undefined;
+    if (!parsed || !elRef.current) return undefined;
 
     let rafId = 0;
     const node = elRef.current;
@@ -48,7 +46,7 @@ export default function AnimatedMetric({ value, className = '' }) {
       io.disconnect();
       window.cancelAnimationFrame(rafId);
     };
-  }, [parsed, tier.reducedMotion, value]);
+  }, [parsed, value]);
 
   return (
     <span ref={elRef} className={className}>

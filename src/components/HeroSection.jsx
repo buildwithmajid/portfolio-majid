@@ -27,10 +27,8 @@ export default function HeroSection({ webglFallback = false }) {
       const trigger = ScrollTrigger.create({
         trigger: section,
         start: 'top top',
-        end: tier.canPinCinema ? '+=90%' : 'bottom top',
-        pin: tier.canPinCinema,
-        pinSpacing: tier.canPinCinema,
-        scrub: 0.35,
+        end: 'bottom top',
+        scrub: true,
         refreshPriority: 5,
         onEnter: () => {
           scrollStore.activeChapter = 1;
@@ -40,26 +38,26 @@ export default function HeroSection({ webglFallback = false }) {
         onEnterBack: () => {
           scrollStore.activeChapter = 1;
           scrollStore.webglActive = true;
-          scrollStore.worksPinnedActive = false;
           scrollStore.craftProgress = 0;
         },
         onLeave: () => {
           scrollStore.heroProgress = 1;
+          scrollStore.webglActive = false;
         },
         onUpdate: (self) => {
           scrollStore.heroProgress = self.progress;
-          if (self.progress < 0.85) {
+          scrollStore.webglActive = self.progress < 0.96;
+          if (self.progress < 0.72) {
             scrollStore.activeChapter = 1;
-            scrollStore.webglActive = true;
           }
           if (hudRef.current) {
-            const hudFade = 1 - gsap.utils.clamp(0, 1, self.progress / 0.38);
+            const hudFade = 1 - gsap.utils.clamp(0, 1, self.progress / 0.52);
             hudRef.current.style.opacity = String(hudFade);
-            hudRef.current.style.transform = `translate3d(0, ${self.progress * 34}px, 0)`;
+            hudRef.current.style.transform = `translate3d(0, ${self.progress * 38}px, 0)`;
           }
           if (scrollCueRef.current) {
             scrollCueRef.current.style.opacity = String(
-              1 - gsap.utils.clamp(0, 1, self.progress / 0.22)
+              1 - gsap.utils.clamp(0, 1, self.progress / 0.25)
             );
           }
         },
@@ -69,7 +67,7 @@ export default function HeroSection({ webglFallback = false }) {
     }, sectionRef);
 
     return () => ctx.revert();
-  }, [tier.canPinCinema]);
+  }, []);
 
   const showStaticPortrait = webglFallback;
 
@@ -118,7 +116,7 @@ export default function HeroSection({ webglFallback = false }) {
               <span className="block overflow-hidden pb-1">
                 <motion.span
                   className="inline-block"
-                  initial={tier.reducedMotion ? false : { y: '100%', opacity: 0 }}
+                  initial={{ y: '100%', opacity: 0 }}
                   animate={{ y: '0%', opacity: 1 }}
                   transition={{ duration: 0.78, delay: 0.42, ease: [0.22, 1, 0.36, 1] }}
                 >
@@ -128,7 +126,7 @@ export default function HeroSection({ webglFallback = false }) {
               <span className="block overflow-hidden pb-1">
                 <motion.span
                   className="inline-block italic text-[#F2F0EB]/92"
-                  initial={tier.reducedMotion ? false : { y: '100%', opacity: 0 }}
+                  initial={{ y: '100%', opacity: 0 }}
                   animate={{ y: '0%', opacity: 1 }}
                   transition={{ duration: 0.78, delay: 0.54, ease: [0.22, 1, 0.36, 1] }}
                 >
@@ -138,7 +136,7 @@ export default function HeroSection({ webglFallback = false }) {
             </h1>
 
             <motion.p
-              initial={tier.reducedMotion ? false : { y: 18, opacity: 0 }}
+              initial={{ y: 18, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               transition={{ duration: 0.72, delay: 0.68, ease: [0.22, 1, 0.36, 1] }}
               className="max-w-xl text-sm sm:text-[15px] leading-relaxed text-[#C6CBD2]"
@@ -149,7 +147,7 @@ export default function HeroSection({ webglFallback = false }) {
 
           {/* Right: Availability Signal, Proof Ledger & Magnetic Primary Actions */}
           <motion.div
-            initial={tier.reducedMotion ? false : { y: 20, opacity: 0 }}
+            initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ duration: 0.75, delay: 0.72, ease: [0.22, 1, 0.36, 1] }}
             className="lg:col-span-5 flex flex-col lg:items-end gap-4"
@@ -216,7 +214,7 @@ export default function HeroSection({ webglFallback = false }) {
         </span>
         <span className="relative w-px h-16 bg-white/15 overflow-hidden">
           <motion.span
-            animate={tier.reducedMotion ? undefined : { y: ['-100%', '200%'] }}
+            animate={{ y: ['-100%', '200%'] }}
             transition={{ duration: 2.1, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute inset-x-0 top-0 h-7 bg-gradient-to-b from-transparent via-[#D9A464] to-transparent"
           />
