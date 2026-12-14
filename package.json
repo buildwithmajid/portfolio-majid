@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "deploy": "cf deploy",
-    "test": "node --test src/lib/__tests__/integrity.test.js src/lib/__tests__/assets.test.js src/lib/__tests__/scrollStore.test.js"
+    "test": "node --test src/lib/__tests__/integrity.test.js src/lib/__tests__/assets.test.js src/lib/__tests__/scrollStore.test.js src/lib/__tests__/metricParser.test.js"
   },
   "dependencies": {
     "@fontsource/bodoni-moda": "^5.3.1",

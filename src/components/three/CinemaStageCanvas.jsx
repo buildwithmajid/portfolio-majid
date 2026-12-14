@@ -3,6 +3,7 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import ErrorBoundary from '../ErrorBoundary';
 import DepthPortraitMesh from './DepthPortraitMesh';
+import StudioDustMotes from './StudioDustMotes';
 import CurvedWorksReel from './CurvedWorksReel';
 import { dampValue, scrollStore } from '../../lib/scrollStore';
 import { detectDeviceTier } from '../../lib/deviceTier';
@@ -14,14 +15,17 @@ function StageController({ canPinCinema }) {
     scrollStore.mouseY = dampValue(scrollStore.mouseY, scrollStore.targetMouseY, 6.5, dt);
     scrollStore.velocity = dampValue(scrollStore.velocity, 0, 7.0, dt);
 
-    // Subtle optical camera breathing & cursor shift
+    // Subtle autonomous gimbal breathing + cursor parallax
+    const t = state.clock.elapsedTime;
     const cam = state.camera;
-    const baseZ = 5.0;
-    const targetX = scrollStore.mouseX * (canPinCinema ? 0.08 : 0.03);
-    const targetY = scrollStore.mouseY * (canPinCinema ? 0.05 : 0.02);
+    const baseZ = 5.0 + Math.sin(t * 0.38) * 0.04;
+    const idleX = Math.sin(t * 0.42) * 0.045;
+    const idleY = Math.cos(t * 0.31) * 0.024;
+    const targetX = idleX + scrollStore.mouseX * (canPinCinema ? 0.09 : 0.03);
+    const targetY = idleY + scrollStore.mouseY * (canPinCinema ? 0.055 : 0.02);
     cam.position.x = dampValue(cam.position.x, targetX, 5.5, dt);
     cam.position.y = dampValue(cam.position.y, targetY, 5.5, dt);
-    cam.position.z = baseZ;
+    cam.position.z = dampValue(cam.position.z, baseZ, 3.5, dt);
     cam.lookAt(0, 0, 0);
   });
 
@@ -122,6 +126,7 @@ export default function CinemaStageCanvas({
           <Suspense fallback={null}>
             <StageController canPinCinema={tier.canPinCinema} />
             <DepthPortraitMesh />
+            <StudioDustMotes />
             {tier.canPinCinema && (
               <CurvedWorksReel
                 projects={projects}

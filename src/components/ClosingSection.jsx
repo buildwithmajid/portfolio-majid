@@ -8,6 +8,7 @@ import { detectDeviceTier } from '../lib/deviceTier';
 import { safeExternalUrl } from '../lib/safeUrl';
 import { playCopyChime, playShutterClick } from '../lib/cinemaAudio';
 import { scrollStore } from '../lib/scrollStore';
+import Magnetic from './Magnetic';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -57,9 +58,30 @@ export default function ClosingSection() {
           }
         },
       });
+      if (!tier.reducedMotion) {
+        const words = gsap.utils.toArray('.closing-word', outerRef.current);
+        if (words.length > 0) {
+          gsap.fromTo(
+            words,
+            { yPercent: 108, opacity: 0 },
+            {
+              yPercent: 0,
+              opacity: 1,
+              duration: 0.85,
+              stagger: 0.065,
+              ease: 'power4.out',
+              scrollTrigger: {
+                trigger: outerRef.current,
+                start: 'top 78%',
+                once: true,
+              },
+            }
+          );
+        }
+      }
     }, outerRef);
     return () => ctx.revert();
-  }, [tier.isMobile, tier.reducedMotion]);
+  }, [tier.isMobile, tier.reducedMotion, t.closing.heading]);
 
   const handleCopyEmail = async () => {
     try {
@@ -112,33 +134,43 @@ export default function ClosingSection() {
 
         <div className="relative z-10 max-w-[1320px] mx-auto px-5 sm:px-10 space-y-16">
           <div className="max-w-3xl space-y-6">
-            <h2 className="font-editorial text-4xl sm:text-6xl xl:text-[4.8rem] leading-[0.98] tracking-[-0.025em] text-[#F2F0EB] font-normal">
-              {t.closing.heading}
+            <h2 className="font-editorial text-4xl sm:text-6xl xl:text-[4.8rem] leading-[1.02] tracking-[-0.025em] text-[#F2F0EB] font-normal">
+              {t.closing.heading.split(' ').map((word, idx) => (
+                <span key={`${word}-${idx}`} className="inline-block overflow-hidden align-bottom mr-[0.26em] pb-1">
+                  <span className="closing-word inline-block">{word}</span>
+                </span>
+              ))}
             </h2>
             <p className="text-sm sm:text-base leading-relaxed text-[#B6BCC4] max-w-xl">
               {t.closing.subtitle}
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
-              <button
-                type="button"
-                onClick={handleCopyEmail}
-                className="h-12 px-6 rounded-full bg-[#F2F0EB] text-[#060708] hover:bg-[#D9A464] transition-colors text-xs sm:text-sm font-semibold tracking-[0.03em] inline-flex items-center gap-2 cursor-pointer"
-              >
-                {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                <span>{copied ? t.closing.copied : t.closing.copyEmail}</span>
-              </button>
+              <Magnetic>
+                <button
+                  type="button"
+                  data-cursor="interactive"
+                  onClick={handleCopyEmail}
+                  className="h-12 px-6 rounded-full bg-[#F2F0EB] text-[#060708] hover:bg-[#D9A464] transition-colors text-xs sm:text-sm font-semibold tracking-[0.03em] inline-flex items-center gap-2 cursor-pointer"
+                >
+                  {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                  <span>{copied ? t.closing.copied : t.closing.copyEmail}</span>
+                </button>
+              </Magnetic>
 
-              <a
-                href={LINKS.cvPdf}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => playShutterClick()}
-                className="h-12 px-6 rounded-full border border-white/22 bg-[#060708]/55 backdrop-blur-md text-xs sm:text-sm font-medium text-[#F2F0EB] hover:border-[#D9A464] hover:text-[#E8C08B] transition-colors inline-flex items-center gap-2"
-              >
-                <Download className="w-4 h-4" />
-                <span>{t.closing.downloadCv}</span>
-              </a>
+              <Magnetic strength={0.2}>
+                <a
+                  href={LINKS.cvPdf}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-cursor="open"
+                  onClick={() => playShutterClick()}
+                  className="h-12 px-6 rounded-full border border-white/22 bg-[#060708]/55 backdrop-blur-md text-xs sm:text-sm font-medium text-[#F2F0EB] hover:border-[#D9A464] hover:text-[#E8C08B] transition-colors inline-flex items-center gap-2"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>{t.closing.downloadCv}</span>
+                </a>
+              </Magnetic>
             </div>
 
             <p className="font-mono-tech text-xs text-[#939AA4] pt-1">{LINKS.email}</p>
@@ -152,6 +184,7 @@ export default function ClosingSection() {
                   href={item.href}
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-cursor="open"
                   onClick={() => playShutterClick()}
                   className="text-xs sm:text-sm text-[#C6CBD2] hover:text-[#D9A464] transition-colors inline-flex items-center gap-1.5"
                 >

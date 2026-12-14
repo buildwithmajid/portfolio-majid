@@ -46,6 +46,7 @@ const CARD_FRAGMENT_SHADER = /* glsl */ `
   uniform float uFocus;
   uniform float uHover;
   uniform float uVelocity;
+  uniform float uTime;
   uniform vec2 uPlaneAspect;
   uniform vec2 uTexAspect;
 
@@ -85,9 +86,12 @@ const CARD_FRAGMENT_SHADER = /* glsl */ `
     float brightness = mix(0.56, 1.06, uFocus);
     color *= brightness;
 
-    // Soft glass specular sheen across top-left edge on focused/hovered card
+    // Soft glass specular sheen + travelling light sweep across focused/hovered plate
     float sheen = smoothstep(0.65, 1.0, (1.0 - vUv.x) * 0.4 + vUv.y * 0.6);
+    float sweepPos = fract(uTime * 0.13) * 2.6 - 0.8;
+    float sweepBand = exp(-pow((vUv.x * 0.78 + vUv.y * 0.42 - sweepPos) * 5.0, 2.0));
     color += vec3(0.95, 0.92, 0.88) * sheen * (0.04 + uHover * 0.05) * uFocus;
+    color += vec3(0.92, 0.84, 0.72) * sweepBand * (0.045 + uHover * 0.075) * smoothstep(0.4, 1.0, uFocus);
 
     // Clean cinema rounded frame & subtle silver hairline border
     vec2 p = vUv - 0.5;
@@ -158,6 +162,7 @@ function ProjectCinemaPlane({
       uFocus: { value: 0 },
       uHover: { value: 0 },
       uVelocity: { value: 0 },
+      uTime: { value: 0 },
       uCurve: { value: 0.16 },
       uPlaneAspect: { value: new THREE.Vector2(planeWidth, planeHeight) },
       uTexAspect: { value: new THREE.Vector2(16, 10) },
@@ -165,11 +170,12 @@ function ProjectCinemaPlane({
     [texture, planeWidth, planeHeight]
   );
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     if (!meshRef.current || !matRef.current) return;
 
     const u = matRef.current.uniforms;
+    const elapsed = state.clock.elapsedTime;
 
     // Update true texture aspect once loaded
     if (texture.image?.naturalWidth && texture.image?.naturalHeight) {
@@ -199,10 +205,11 @@ function ProjectCinemaPlane({
     const mx = scrollStore.mouseX;
     const my = scrollStore.mouseY;
 
+    const idleBob = Math.sin(elapsed * 0.85 + index * 1.15) * 0.022 * focus;
     meshRef.current.position.x = rel * spacing - mx * 0.14;
-    meshRef.current.position.y = 0.24 + my * 0.06 - (1 - enter) * 0.4 + (1 - exit) * 0.38;
+    meshRef.current.position.y = 0.24 + idleBob + my * 0.06 - (1 - enter) * 0.4 + (1 - exit) * 0.38;
     meshRef.current.position.z = -absRel * 0.95 - (1 - enter) * 2.0 - (1 - exit) * 1.4;
-    meshRef.current.rotation.y = -rel * 0.24 + mx * 0.055;
+    meshRef.current.rotation.y = -rel * 0.24 + mx * 0.055 + Math.cos(elapsed * 0.5 + index) * 0.012 * focus;
     meshRef.current.rotation.x = -my * 0.035;
 
     const cardScale = 0.9 + focus * 0.13 + hoverSmoothRef.current * 0.03;
@@ -212,6 +219,7 @@ function ProjectCinemaPlane({
     u.uFocus.value = focus;
     u.uHover.value = hoverSmoothRef.current;
     u.uVelocity.value = scrollStore.velocity;
+    u.uTime.value = elapsed;
     meshRef.current.visible = visibility > 0.01 && absRel < 2.6;
   });
 

@@ -39,6 +39,7 @@ const SUBJECT_FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D uTexture;
   uniform sampler2D uDepthMap;
   uniform vec2 uMouse;
+  uniform float uTime;
   uniform float uBlur;
   uniform float uOpacity;
   uniform float uParallax;
@@ -74,16 +75,19 @@ const SUBJECT_FRAGMENT_SHADER = /* glsl */ `
     vec4 tex = sampleBlurred(sampleUv, uBlur * 0.0062);
     if (tex.a < 0.015) discard;
 
-    // Estimate local relief normal from depth gradient for subtle tungsten studio rim light
+    // Estimate local relief normal from depth gradient for living studio tungsten rim light sweep
     float dR = texture2D(uDepthMap, clamp(sampleUv + vec2(0.008, 0.0), 0.0, 1.0)).r;
     float dU = texture2D(uDepthMap, clamp(sampleUv + vec2(0.0, 0.012), 0.0, 1.0)).r;
     vec2 grad = vec2(depth - dR, depth - dU);
-    vec2 lightDir = normalize(vec2(0.75 + uMouse.x * 0.55, 0.35 + uMouse.y * 0.45));
-    float rim = clamp(dot(grad * 9.5, lightDir), 0.0, 1.0);
+    float lightWaveX = sin(uTime * 0.58) * 0.28;
+    float lightWaveY = cos(uTime * 0.42) * 0.14;
+    vec2 lightDir = normalize(vec2(0.72 + lightWaveX + uMouse.x * 0.55, 0.32 + lightWaveY + uMouse.y * 0.45));
+    float rim = clamp(dot(grad * 10.5, lightDir), 0.0, 1.0);
     float edgeMask = smoothstep(0.06, 0.65, depth) * (1.0 - smoothstep(0.68, 0.98, depth));
     vec3 tungsten = vec3(0.851, 0.643, 0.392);
+    float rimPulse = 0.16 + 0.05 * sin(uTime * 0.85);
 
-    vec3 color = tex.rgb + tungsten * rim * edgeMask * 0.16;
+    vec3 color = tex.rgb + tungsten * rim * edgeMask * rimPulse;
 
     // Subtle grounding vignette near bottom hem to blend cleanly into cinema darkroom
     float bottomFade = smoothstep(0.0, 0.16, vUv.y);
@@ -317,12 +321,14 @@ export default function DepthPortraitMesh() {
     const opacity = 1 - dissolve;
     const blur = THREE.MathUtils.smoothstep(p, 0.28, 0.88);
 
-    // Layer 0: Architectural Concrete Corridor (drifts deeper & counter-parallaxes)
+    // Layer 0: Architectural Concrete Corridor (breathing studio drift + counter-parallax)
+    const driftX = Math.sin(elapsed * 0.36) * 0.06;
+    const driftY = Math.cos(elapsed * 0.28) * 0.03;
     if (bgRef.current) {
-      bgRef.current.position.x = -mx * 0.26;
-      bgRef.current.position.y = -my * 0.14 - p * 0.12;
+      bgRef.current.position.x = -mx * 0.26 - driftX;
+      bgRef.current.position.y = -my * 0.14 - driftY - p * 0.12;
       bgRef.current.position.z = -1.8 - p * 0.65;
-      const s = 1 + p * 0.06;
+      const s = 1 + p * 0.06 + Math.sin(elapsed * 0.4) * 0.008;
       bgRef.current.scale.set(bgScale[0] * s, bgScale[1] * s, 1);
     }
     if (bgMatRef.current) {
@@ -347,13 +353,14 @@ export default function DepthPortraitMesh() {
     if (titleTopMatRef.current) titleTopMatRef.current.opacity = textFade;
     if (titleBottomMatRef.current) titleBottomMatRef.current.opacity = textFade;
 
-    // Layer 1: True 3D Depth-Displaced Foreground Cutout of Majid (dollies subtly toward camera)
+    // Layer 1: True 3D Depth-Displaced Foreground Cutout of Majid (gentle breathing presence + dolly-in)
     if (subjectRef.current) {
-      subjectRef.current.position.x = mx * 0.11;
-      subjectRef.current.position.y = my * 0.055 - p * 0.08 - (tier.isMobile ? 0.08 : 0.02);
+      subjectRef.current.position.x = mx * 0.11 + driftX * 0.45;
+      subjectRef.current.position.y =
+        my * 0.055 + Math.sin(elapsed * 0.72) * 0.014 - p * 0.08 - (tier.isMobile ? 0.08 : 0.02);
       subjectRef.current.position.z = p * 0.58;
-      subjectRef.current.rotation.y = mx * 0.045;
-      subjectRef.current.rotation.x = -my * 0.03;
+      subjectRef.current.rotation.y = mx * 0.048 + Math.sin(elapsed * 0.45) * 0.012;
+      subjectRef.current.rotation.x = -my * 0.03 + Math.cos(elapsed * 0.35) * 0.006;
       const fgScale = 1 + p * 0.09;
       subjectRef.current.scale.set(subjectScale[0] * fgScale, subjectScale[1] * fgScale, 1);
     }

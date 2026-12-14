@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowUpRight, ExternalLink, Github } from 'lucide-react';
@@ -7,6 +8,7 @@ import { detectDeviceTier } from '../lib/deviceTier';
 import { safeExternalUrl, safeMediaUrl } from '../lib/safeUrl';
 import { playShutterClick } from '../lib/cinemaAudio';
 import { clampReelIndex, scrollStore, setFilteredProjectCount } from '../lib/scrollStore';
+import Magnetic from './Magnetic';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -169,63 +171,87 @@ export default function ProjectsShowcase({
         {/* Center viewport stays completely unobstructed for the 3D WebGL CurvedWorksReel */}
         <div className="flex-1" aria-hidden="true" />
 
-        {/* Bottom Cinema Plate HUD */}
+        {/* Bottom Cinema Plate HUD with Smooth Kinetic Title Swap */}
         <div className="w-full bg-gradient-to-t from-[#060708]/95 via-[#060708]/72 to-transparent pt-10 pb-8 pointer-events-auto">
           <div className="max-w-[1380px] mx-auto px-10 space-y-5">
             <div className="grid grid-cols-12 gap-8 items-end">
-              <div className="col-span-7 space-y-2">
-                <div className="flex items-center gap-3 font-mono-tech text-[11px] tracking-[0.14em] uppercase text-[#939AA4]">
-                  <span className="text-[#D9A464]">{currentProject.index}</span>
-                  <span>/</span>
-                  <span>0{filteredProjects.length}</span>
-                  <span className="h-3 w-px bg-white/15" />
-                  <span>{currentProject.year}</span>
-                  <span className="h-3 w-px bg-white/15" />
-                  <span className="text-[#E8C08B]">{currentProject.badge}</span>
-                </div>
+              <div className="col-span-7 min-h-[124px] flex flex-col justify-end">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={currentProject.id}
+                    initial={{ opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                    className="space-y-2"
+                  >
+                    <div className="flex items-center gap-3 font-mono-tech text-[11px] tracking-[0.14em] uppercase text-[#939AA4]">
+                      <span className="text-[#D9A464]">{currentProject.index}</span>
+                      <span>/</span>
+                      <span>0{filteredProjects.length}</span>
+                      <span className="h-3 w-px bg-white/15" />
+                      <span>{currentProject.year}</span>
+                      <span className="h-3 w-px bg-white/15" />
+                      <span className="text-[#E8C08B]">{currentProject.badge}</span>
+                    </div>
 
-                <div className="flex items-baseline gap-4">
-                  <h3 className="font-editorial text-3xl xl:text-[2.65rem] leading-none text-[#F2F0EB] font-normal">
-                    {currentProject.title}
-                  </h3>
-                  <span className="text-sm text-[#939AA4]">{currentProject.role}</span>
-                </div>
+                    <div className="flex items-baseline gap-4">
+                      <h3 className="font-editorial text-3xl xl:text-[2.65rem] leading-none text-[#F2F0EB] font-normal">
+                        {currentProject.title}
+                      </h3>
+                      <span className="text-sm text-[#939AA4]">{currentProject.role}</span>
+                    </div>
 
-                <p className="text-sm text-[#C6CBD2] max-w-2xl leading-relaxed line-clamp-2">
-                  {currentProject.summary}
-                </p>
+                    <p className="text-sm text-[#C6CBD2] max-w-2xl leading-relaxed line-clamp-2">
+                      {currentProject.summary}
+                    </p>
+                  </motion.div>
+                </AnimatePresence>
               </div>
 
               <div className="col-span-5 flex flex-col items-end gap-3.5">
-                <div className="flex flex-wrap justify-end gap-2">
-                  {currentProject.metrics.map((metric) => (
-                    <span
-                      key={metric}
-                      className="px-2.5 py-1 rounded-full border border-white/12 bg-white/[0.04] font-mono-tech text-[11px] text-[#E4E1DA]"
-                    >
-                      {metric}
-                    </span>
-                  ))}
-                </div>
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={`metrics-${currentProject.id}`}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                    className="flex flex-wrap justify-end gap-2"
+                  >
+                    {currentProject.metrics.map((metric) => (
+                      <span
+                        key={metric}
+                        className="px-2.5 py-1 rounded-full border border-white/12 bg-white/[0.04] font-mono-tech text-[11px] text-[#E4E1DA]"
+                      >
+                        {metric}
+                      </span>
+                    ))}
+                  </motion.div>
+                </AnimatePresence>
 
                 <div className="flex items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playShutterClick();
-                      onOpenProject(currentProject.id);
-                    }}
-                    className="h-10 px-5 rounded-full bg-[#F2F0EB] text-[#060708] hover:bg-[#D9A464] transition-colors text-xs font-semibold tracking-[0.04em] inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <span>{t.works.inspectCase}</span>
-                    <ArrowUpRight className="w-3.5 h-3.5" />
-                  </button>
+                  <Magnetic>
+                    <button
+                      type="button"
+                      data-cursor="view"
+                      onClick={() => {
+                        playShutterClick();
+                        onOpenProject(currentProject.id);
+                      }}
+                      className="h-10 px-5 rounded-full bg-[#F2F0EB] text-[#060708] hover:bg-[#D9A464] transition-colors text-xs font-semibold tracking-[0.04em] inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <span>{t.works.inspectCase}</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </button>
+                  </Magnetic>
 
                   {currentProject.liveUrl && liveHref !== '#' && (
                     <a
                       href={liveHref}
                       target="_blank"
                       rel="noopener noreferrer"
+                      data-cursor="open"
                       onClick={() => playShutterClick()}
                       className="h-10 px-4 rounded-full border border-white/20 text-xs font-medium text-[#F2F0EB] hover:border-[#D9A464]/75 hover:text-[#E8C08B] transition-colors inline-flex items-center gap-1.5"
                     >
@@ -239,6 +265,7 @@ export default function ProjectsShowcase({
                       href={repoHref}
                       target="_blank"
                       rel="noopener noreferrer"
+                      data-cursor="open"
                       onClick={() => playShutterClick()}
                       aria-label={`${currentProject.title} GitHub`}
                       className="h-10 w-10 rounded-full border border-white/18 text-[#F2F0EB] hover:border-[#D9A464]/75 hover:text-[#E8C08B] transition-colors inline-flex items-center justify-center"

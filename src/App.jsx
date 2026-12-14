@@ -8,6 +8,7 @@ import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import ErrorBoundary from './components/ErrorBoundary';
 import Navbar from './components/Navbar';
 import OpeningCurtain from './components/OpeningCurtain';
+import CinemaCursor from './components/CinemaCursor';
 import CinemaStageCanvas from './components/three/CinemaStageCanvas';
 import HeroSection from './components/HeroSection';
 import ProjectsShowcase from './components/ProjectsShowcase';
@@ -130,6 +131,7 @@ function HomePage() {
   return (
     <div className="min-h-screen bg-[#060708] text-[#F2F0EB] overflow-x-clip">
       <OpeningCurtain />
+      <CinemaCursor />
       <CinemaStageCanvas
         projects={filteredProjects}
         onSelectProject={setActiveProjectId}

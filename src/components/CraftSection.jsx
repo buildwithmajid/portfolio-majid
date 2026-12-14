@@ -6,6 +6,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { detectDeviceTier } from '../lib/deviceTier';
 import { playShutterClick } from '../lib/cinemaAudio';
 import { scrollStore } from '../lib/scrollStore';
+import AnimatedMetric from './AnimatedMetric';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -80,6 +81,44 @@ export default function CraftSection({ onOpenProject }) {
           }
         );
       }
+
+      // Choreographed drawing hairlines & staggered pillar reveals (once)
+      if (!tier.reducedMotion) {
+        gsap.utils.toArray('.craft-rule', outerRef.current).forEach((rule) => {
+          gsap.fromTo(
+            rule,
+            { scaleX: 0, transformOrigin: 'left center' },
+            {
+              scaleX: 1,
+              duration: 0.9,
+              ease: 'power3.out',
+              scrollTrigger: {
+                trigger: rule,
+                start: 'top 90%',
+                once: true,
+              },
+            }
+          );
+        });
+
+        gsap.utils.toArray('.craft-reveal', outerRef.current).forEach((el) => {
+          gsap.fromTo(
+            el,
+            { y: 24, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.78,
+              ease: 'power3.out',
+              scrollTrigger: {
+                trigger: el,
+                start: 'top 88%',
+                once: true,
+              },
+            }
+          );
+        });
+      }
     }, outerRef);
 
     return () => ctx.revert();
@@ -115,12 +154,13 @@ export default function CraftSection({ onOpenProject }) {
                 </figcaption>
               </figure>
 
-              {/* Architectural Telemetry Ledger (replaces generic scrolling marquee) */}
-              <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-t border-[#111316]/14 pt-6">
+              {/* Architectural Telemetry Ledger with smooth count-up */}
+              <div className="craft-rule h-px w-full bg-[#111316]/16" />
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-5 pt-2">
                 {t.filmstrip.map((item) => (
                   <div key={item.label} className="space-y-0.5">
                     <dd className="font-editorial text-2xl sm:text-[1.7rem] leading-none text-[#111316]">
-                      {item.metric}
+                      <AnimatedMetric value={item.metric} />
                     </dd>
                     <dt className="text-[11px] leading-snug text-[#4C535C] pt-1">
                       {item.label}
@@ -144,52 +184,57 @@ export default function CraftSection({ onOpenProject }) {
                 </p>
               </div>
 
-              {/* Three Hairline-Separated Engineering Pillars (zero identical boxed cards) */}
-              <div className="divide-y divide-[#111316]/14 border-t border-b border-[#111316]/14">
+              {/* Three Hairline-Separated Engineering Pillars (animated drawing rules) */}
+              <div>
                 {t.craft.pillars.map((pillar) => (
-                  <article key={pillar.number} className="py-8 sm:py-10 space-y-4">
-                    <div className="flex items-baseline gap-4">
-                      <span className="font-mono-tech text-xs tracking-[0.14em] text-[#8E6733]">
-                        {pillar.number}
-                      </span>
-                      <h3 className="font-editorial text-2xl sm:text-3xl text-[#111316] font-normal">
-                        {pillar.title}
-                      </h3>
-                    </div>
+                  <article key={pillar.number} className="craft-reveal">
+                    <div className="craft-rule h-px w-full bg-[#111316]/15" />
+                    <div className="py-8 sm:py-10 space-y-4">
+                      <div className="flex items-baseline gap-4">
+                        <span className="font-mono-tech text-xs tracking-[0.14em] text-[#8E6733]">
+                          {pillar.number}
+                        </span>
+                        <h3 className="font-editorial text-2xl sm:text-3xl text-[#111316] font-normal">
+                          {pillar.title}
+                        </h3>
+                      </div>
 
-                    <p className="text-sm sm:text-[15px] leading-relaxed text-[#3B4148] max-w-2xl pl-0 sm:pl-9">
-                      {pillar.description}
-                    </p>
+                      <p className="text-sm sm:text-[15px] leading-relaxed text-[#3B4148] max-w-2xl pl-0 sm:pl-9">
+                        {pillar.description}
+                      </p>
 
-                    <div className="flex flex-wrap gap-1.5 pl-0 sm:pl-9 pt-1">
-                      {pillar.tools.map((tool) => (
-                        <span
-                          key={tool}
-                          className="px-2.5 py-1 rounded-full border border-[#111316]/14 text-[11px] font-mono-tech text-[#2A2F36]"
+                      <div className="flex flex-wrap gap-1.5 pl-0 sm:pl-9 pt-1">
+                        {pillar.tools.map((tool) => (
+                          <span
+                            key={tool}
+                            className="px-2.5 py-1 rounded-full border border-[#111316]/14 text-[11px] font-mono-tech text-[#2A2F36]"
+                          >
+                            {tool}
+                          </span>
+                        ))}
+                      </div>
+
+                      <div className="pl-0 sm:pl-9 pt-2">
+                        <button
+                          type="button"
+                          data-cursor="view"
+                          onClick={() => {
+                            playShutterClick();
+                            onOpenProject(pillar.proofId);
+                          }}
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-[0.04em] text-[#111316] hover:text-[#8E6733] transition-colors cursor-pointer"
                         >
-                          {tool}
-                        </span>
-                      ))}
-                    </div>
-
-                    <div className="pl-0 sm:pl-9 pt-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          playShutterClick();
-                          onOpenProject(pillar.proofId);
-                        }}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-[0.04em] text-[#111316] hover:text-[#8E6733] transition-colors cursor-pointer"
-                      >
-                        <span className="text-[#4C535C] font-normal">{t.craft.ctaPrefix}</span>
-                        <span className="underline decoration-[#111316]/30 hover:decoration-[#8E6733]">
-                          {pillar.proofLabel}
-                        </span>
-                        <ArrowUpRight className="w-3.5 h-3.5" />
-                      </button>
+                          <span className="text-[#4C535C] font-normal">{t.craft.ctaPrefix}</span>
+                          <span className="underline decoration-[#111316]/30 hover:decoration-[#8E6733]">
+                            {pillar.proofLabel}
+                          </span>
+                          <ArrowUpRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                   </article>
                 ))}
+                <div className="craft-rule h-px w-full bg-[#111316]/15" />
               </div>
             </div>
           </div>

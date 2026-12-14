@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
+import { motion } from 'framer-motion';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowDownRight, Download } from 'lucide-react';
@@ -7,6 +8,7 @@ import { LINKS } from '../data/content';
 import { detectDeviceTier } from '../lib/deviceTier';
 import { playShutterClick } from '../lib/cinemaAudio';
 import { scrollStore } from '../lib/scrollStore';
+import Magnetic from './Magnetic';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -110,22 +112,53 @@ export default function HeroSection({ webglFallback = false }) {
         className="relative z-20 w-full max-w-[1380px] mx-auto px-5 sm:px-10 pb-8 sm:pb-12 will-change-transform"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-end">
-          {/* Left: Semantic Name & Role (no eyebrow above heading) */}
+          {/* Left: Semantic Name & Role (masked cinema entrance, no eyebrow above heading) */}
           <div className="lg:col-span-7 space-y-4">
             <h1 className="font-editorial text-4xl sm:text-6xl xl:text-[4.65rem] leading-[0.98] tracking-[-0.025em] text-[#F2F0EB] font-normal">
-              {t.hero.nameLine1}{' '}
-              <span className="italic text-[#F2F0EB]/92">{t.hero.nameLine2}</span>
+              <span className="block overflow-hidden pb-1">
+                <motion.span
+                  className="inline-block"
+                  initial={tier.reducedMotion ? false : { y: '100%', opacity: 0 }}
+                  animate={{ y: '0%', opacity: 1 }}
+                  transition={{ duration: 0.78, delay: 0.42, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  {t.hero.nameLine1}
+                </motion.span>
+              </span>
+              <span className="block overflow-hidden pb-1">
+                <motion.span
+                  className="inline-block italic text-[#F2F0EB]/92"
+                  initial={tier.reducedMotion ? false : { y: '100%', opacity: 0 }}
+                  animate={{ y: '0%', opacity: 1 }}
+                  transition={{ duration: 0.78, delay: 0.54, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  {t.hero.nameLine2}
+                </motion.span>
+              </span>
             </h1>
 
-            <p className="max-w-xl text-sm sm:text-[15px] leading-relaxed text-[#C6CBD2]">
+            <motion.p
+              initial={tier.reducedMotion ? false : { y: 18, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ duration: 0.72, delay: 0.68, ease: [0.22, 1, 0.36, 1] }}
+              className="max-w-xl text-sm sm:text-[15px] leading-relaxed text-[#C6CBD2]"
+            >
               {t.hero.role}
-            </p>
+            </motion.p>
           </div>
 
-          {/* Right: Availability Signal, Proof Ledger & Primary Actions */}
-          <div className="lg:col-span-5 flex flex-col lg:items-end gap-4">
+          {/* Right: Availability Signal, Proof Ledger & Magnetic Primary Actions */}
+          <motion.div
+            initial={tier.reducedMotion ? false : { y: 20, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ duration: 0.75, delay: 0.72, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:col-span-5 flex flex-col lg:items-end gap-4"
+          >
             <div className="inline-flex items-center gap-2 text-[11px] font-mono-tech tracking-[0.12em] uppercase text-[#E8C08B]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#D9A464]" />
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#D9A464] opacity-45" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#D9A464]" />
+              </span>
               <span>{t.hero.availability}</span>
             </div>
 
@@ -143,30 +176,36 @@ export default function HeroSection({ webglFallback = false }) {
             </dl>
 
             <div className="flex flex-wrap items-center gap-3">
-              <a
-                href="#works"
-                onClick={() => playShutterClick()}
-                className="h-11 px-6 rounded-full bg-[#F2F0EB] text-[#060708] hover:bg-[#D9A464] transition-colors text-xs sm:text-sm font-semibold tracking-[0.03em] inline-flex items-center gap-2"
-              >
-                <span>{t.hero.ctaPrimary}</span>
-                <ArrowDownRight className="w-4 h-4" />
-              </a>
-              <a
-                href={LINKS.cvPdf}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => playShutterClick()}
-                className="h-11 px-5 rounded-full border border-white/20 bg-[#060708]/55 backdrop-blur-md text-[#F2F0EB] hover:border-[#D9A464]/70 hover:text-[#E8C08B] transition-colors text-xs sm:text-sm font-medium inline-flex items-center gap-2"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>{t.hero.ctaSecondary}</span>
-              </a>
+              <Magnetic>
+                <a
+                  href="#works"
+                  data-cursor="interactive"
+                  onClick={() => playShutterClick()}
+                  className="h-11 px-6 rounded-full bg-[#F2F0EB] text-[#060708] hover:bg-[#D9A464] transition-colors text-xs sm:text-sm font-semibold tracking-[0.03em] inline-flex items-center gap-2"
+                >
+                  <span>{t.hero.ctaPrimary}</span>
+                  <ArrowDownRight className="w-4 h-4" />
+                </a>
+              </Magnetic>
+              <Magnetic strength={0.2}>
+                <a
+                  href={LINKS.cvPdf}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-cursor="open"
+                  onClick={() => playShutterClick()}
+                  className="h-11 px-5 rounded-full border border-white/20 bg-[#060708]/55 backdrop-blur-md text-[#F2F0EB] hover:border-[#D9A464]/70 hover:text-[#E8C08B] transition-colors text-xs sm:text-sm font-medium inline-flex items-center gap-2"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{t.hero.ctaSecondary}</span>
+                </a>
+              </Magnetic>
             </div>
-          </div>
+          </motion.div>
         </div>
       </div>
 
-      {/* Subtle Scroll Cue */}
+      {/* Subtle Animated Scroll Cue */}
       <div
         ref={scrollCueRef}
         aria-hidden="true"
@@ -175,7 +214,13 @@ export default function HeroSection({ webglFallback = false }) {
         <span className="font-mono-tech text-[10px] tracking-[0.22em] uppercase text-[#939AA4] [writing-mode:vertical-rl]">
           SCROLL
         </span>
-        <span className="w-px h-14 bg-gradient-to-b from-[#D9A464]/80 to-transparent" />
+        <span className="relative w-px h-16 bg-white/15 overflow-hidden">
+          <motion.span
+            animate={tier.reducedMotion ? undefined : { y: ['-100%', '200%'] }}
+            transition={{ duration: 2.1, repeat: Infinity, ease: 'easeInOut' }}
+            className="absolute inset-x-0 top-0 h-7 bg-gradient-to-b from-transparent via-[#D9A464] to-transparent"
+          />
+        </span>
       </div>
     </section>
   );
