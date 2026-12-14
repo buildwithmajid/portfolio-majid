@@ -29,7 +29,7 @@ function HomePage() {
   const location = useLocation();
   const [activeFilter, setActiveFilter] = useState('all');
   const [activeProjectId, setActiveProjectId] = useState(null);
-  const [webglFallback, setWebglFallback] = useState(() => detectDeviceTier().reducedMotion);
+  const [webglFallback, setWebglFallback] = useState(false);
 
   const lenisRef = useRef(null);
   const jumpHandlerRef = useRef(null);
@@ -54,13 +54,13 @@ function HomePage() {
     }
   }, []);
 
-  // Master Lenis + GSAP ScrollTrigger Ticker Sync (desktop non-touch non-reduced-motion)
+  // Master Lenis + GSAP ScrollTrigger Ticker Sync (desktop pointer devices)
   useEffect(() => {
     const tier = detectDeviceTier();
-    if (tier.reducedMotion || tier.isTouch) return undefined;
+    if (tier.isTouch || tier.isMobile) return undefined;
 
     const lenis = new Lenis({
-      duration: 1.12,
+      duration: tier.reducedMotion ? 0.72 : 1.12,
       easing: (x) => Math.min(1, 1.001 - Math.pow(2, -10 * x)),
       smoothWheel: true,
       wheelMultiplier: 0.92,

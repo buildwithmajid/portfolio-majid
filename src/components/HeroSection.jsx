@@ -71,7 +71,7 @@ export default function HeroSection({ webglFallback = false }) {
     return () => ctx.revert();
   }, [tier.canPinCinema]);
 
-  const showStaticPortrait = webglFallback || tier.reducedMotion;
+  const showStaticPortrait = webglFallback;
 
   return (
     <section

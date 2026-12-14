@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useProgress } from '@react-three/drei';
-import { detectDeviceTier } from '../lib/deviceTier';
 
 export default function OpeningCurtain() {
   const { progress, active } = useProgress();
-  const [visible, setVisible] = useState(() => !detectDeviceTier().reducedMotion);
+  const [visible, setVisible] = useState(true);
   const [displayPct, setDisplayPct] = useState(0);
 
   // Smoothly climb display counter and guarantee release within 1.35s max (never stalls at 95%)

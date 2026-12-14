@@ -20,7 +20,8 @@ export function detectDeviceTier() {
   const cores = typeof nav.hardwareConcurrency === 'number' ? nav.hardwareConcurrency : 8;
   const memory = typeof nav.deviceMemory === 'number' ? nav.deviceMemory : 8;
   const isMobile = window.innerWidth < 1024;
-  const isTouch = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+  const hasFinePointer = window.matchMedia('(pointer: fine)').matches;
+  const isTouch = window.matchMedia('(pointer: coarse)').matches && !hasFinePointer;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const lowEnd = saveData || cores <= 4 || memory <= 4 || window.innerWidth < 768;
 
@@ -30,8 +31,10 @@ export function detectDeviceTier() {
     dpr: lowEnd ? [1, 1.25] : [1, Math.min(window.devicePixelRatio || 1.5, 2)],
     reducedMotion,
     isTouch,
-    canPinCinema: !isMobile && !isTouch && !reducedMotion,
-    canPlayAmbientVideo: !saveData && !reducedMotion && (!lowEnd || !isMobile),
+    // Keep 3D Architectural Gallery enabled on desktop even when Windows "Animation effects"
+    // (MinAnimate=0 -> prefers-reduced-motion) is turned off; calm idle sway instead of killing WebGL.
+    canPinCinema: !isMobile && !isTouch,
+    canPlayAmbientVideo: !saveData && (!lowEnd || !isMobile),
   };
   return cachedTier;
 }

@@ -14,7 +14,7 @@ import { sampleGalleryCamera } from '../../lib/cameraPath';
 import { dampValue, scrollStore } from '../../lib/scrollStore';
 import { detectDeviceTier } from '../../lib/deviceTier';
 
-function StageController({ canPinCinema }) {
+function StageController({ canPinCinema, reducedMotion }) {
   const lookAtRef = useRef(new THREE.Vector3(0, 0.06, 2.4));
   const targetLookRef = useRef(new THREE.Vector3(0, 0.06, 2.4));
 
@@ -26,11 +26,12 @@ function StageController({ canPinCinema }) {
 
     const t = state.clock.elapsedTime;
     const cam = state.camera;
+    const swayScale = reducedMotion ? 0.25 : 1.0;
 
     if (!canPinCinema) {
       // Lightweight mobile/touch camera framing the 2.5D depth portrait
-      const targetX = Math.sin(t * 0.42) * 0.03 + scrollStore.mouseX * 0.03;
-      const targetY = Math.cos(t * 0.31) * 0.02 + scrollStore.mouseY * 0.02;
+      const targetX = (Math.sin(t * 0.42) * 0.03 + scrollStore.mouseX * 0.03) * swayScale;
+      const targetY = (Math.cos(t * 0.31) * 0.02 + scrollStore.mouseY * 0.02) * swayScale;
       cam.position.x = dampValue(cam.position.x, targetX, 5.5, dt);
       cam.position.y = dampValue(cam.position.y, targetY, 5.5, dt);
       cam.position.z = 5.0;
@@ -47,10 +48,10 @@ function StageController({ canPinCinema }) {
       worksPinnedActive: scrollStore.worksPinnedActive,
     });
 
-    const idleX = Math.sin(t * 0.42) * 0.055;
-    const idleY = Math.cos(t * 0.31) * 0.028;
-    const pointerX = scrollStore.mouseX * 0.24;
-    const pointerY = scrollStore.mouseY * 0.13;
+    const idleX = Math.sin(t * 0.42) * 0.055 * swayScale;
+    const idleY = Math.cos(t * 0.31) * 0.028 * swayScale;
+    const pointerX = scrollStore.mouseX * 0.24 * (reducedMotion ? 0.5 : 1.0);
+    const pointerY = scrollStore.mouseY * 0.13 * (reducedMotion ? 0.5 : 1.0);
 
     cam.position.x = dampValue(cam.position.x, pose.position[0] + idleX + pointerX, 5.2, dt);
     cam.position.y = dampValue(cam.position.y, pose.position[1] + idleY + pointerY, 5.2, dt);
@@ -85,12 +86,6 @@ export default function CinemaStageCanvas({
   const canvasDomRef = useRef(null);
 
   useEffect(() => {
-    if (tier.reducedMotion) {
-      scrollStore.webglFailed = true;
-      onWebglFallback?.(true);
-      return undefined;
-    }
-
     const handlePointerMove = (e) => {
       if (scrollStore.isDrawerOpen) return;
       const nx = (e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
@@ -111,19 +106,18 @@ export default function CinemaStageCanvas({
       document.removeEventListener('visibilitychange', handleVisibility);
       document.body.style.cursor = '';
     };
-  }, [tier.reducedMotion, onWebglFallback]);
+  }, []);
 
   // Sleep GPU while fully inside bright Limestone chapters; auto-wake for Act I, II, and V Sanctuary
   useEffect(() => {
-    if (tier.reducedMotion) return undefined;
     const interval = window.setInterval(() => {
       const shouldSleep = !scrollStore.webglActive && !document.hidden;
       setPaused((prev) => (prev === shouldSleep ? prev : shouldSleep));
     }, 180);
     return () => window.clearInterval(interval);
-  }, [tier.reducedMotion]);
+  }, []);
 
-  if (tier.reducedMotion || contextLost) {
+  if (contextLost) {
     return null;
   }
 
@@ -171,7 +165,7 @@ export default function CinemaStageCanvas({
           }}
         >
           <Suspense fallback={null}>
-            <StageController canPinCinema={tier.canPinCinema} />
+            <StageController canPinCinema={tier.canPinCinema} reducedMotion={tier.reducedMotion} />
 
             {/* Desktop Full 3D Architectural Gallery World */}
             {tier.canPinCinema && (
