@@ -1,157 +1,181 @@
-import React, { Suspense, lazy, useMemo, useRef, useState } from 'react';
-import { motion, useInView } from 'framer-motion';
-import { ArrowDownRight, Download, Layers } from 'lucide-react';
+import React, { useEffect, useMemo, useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { ArrowDownRight, Download } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { LINKS } from '../data/content';
 import { detectDeviceTier } from '../lib/deviceTier';
-import { playMechanicalClick, playSoftDetent } from '../lib/sfx';
+import { playShutterClick } from '../lib/cinemaAudio';
+import { scrollStore } from '../lib/scrollStore';
 
-const ObsidianMonolithCanvas = lazy(() => import('./three/ObsidianMonolithCanvas'));
+gsap.registerPlugin(ScrollTrigger);
 
-export default function HeroSection() {
+export default function HeroSection({ webglFallback = false }) {
   const { t } = useLanguage();
-  const sectionRef = useRef(null);
-  const inView = useInView(sectionRef, { margin: '120px 0px' });
-  const [exploded, setExploded] = useState(false);
   const tier = useMemo(() => detectDeviceTier(), []);
+  const sectionRef = useRef(null);
+  const hudRef = useRef(null);
+  const scrollCueRef = useRef(null);
 
-  const handleToggleExplode = () => {
-    playMechanicalClick();
-    setExploded((prev) => !prev);
-  };
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return undefined;
+
+    const ctx = gsap.context(() => {
+      const trigger = ScrollTrigger.create({
+        trigger: section,
+        start: 'top top',
+        end: tier.canPinCinema ? '+=90%' : 'bottom top',
+        pin: tier.canPinCinema,
+        pinSpacing: tier.canPinCinema,
+        scrub: 0.35,
+        refreshPriority: 5,
+        onEnter: () => {
+          scrollStore.activeChapter = 1;
+          scrollStore.webglActive = true;
+          scrollStore.craftProgress = 0;
+        },
+        onEnterBack: () => {
+          scrollStore.activeChapter = 1;
+          scrollStore.webglActive = true;
+          scrollStore.worksPinnedActive = false;
+          scrollStore.craftProgress = 0;
+        },
+        onLeave: () => {
+          scrollStore.heroProgress = 1;
+        },
+        onUpdate: (self) => {
+          scrollStore.heroProgress = self.progress;
+          if (self.progress < 0.85) {
+            scrollStore.activeChapter = 1;
+            scrollStore.webglActive = true;
+          }
+          if (hudRef.current) {
+            const hudFade = 1 - gsap.utils.clamp(0, 1, self.progress / 0.38);
+            hudRef.current.style.opacity = String(hudFade);
+            hudRef.current.style.transform = `translate3d(0, ${self.progress * 34}px, 0)`;
+          }
+          if (scrollCueRef.current) {
+            scrollCueRef.current.style.opacity = String(
+              1 - gsap.utils.clamp(0, 1, self.progress / 0.22)
+            );
+          }
+        },
+      });
+
+      return () => trigger.kill();
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, [tier.canPinCinema]);
+
+  const showStaticPortrait = webglFallback || tier.reducedMotion;
 
   return (
     <section
       id="top"
       ref={sectionRef}
-      className="relative bg-[#0B0D0E] paper-grain-dark text-[#F3F1EC] lg:min-h-[min(100dvh,800px)] pt-22 pb-12 lg:pt-20 lg:pb-10 flex items-center overflow-x-clip border-b border-white/8"
+      className="relative h-svh min-h-[620px] w-full overflow-hidden flex flex-col justify-end"
     >
-      {/* Subtle architectural dark vignette & warm top-right gallery key light */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(circle at 76% 36%, rgba(197, 162, 103, 0.11), transparent 52%), radial-gradient(circle at 15% 85%, rgba(255, 255, 255, 0.03), transparent 46%)',
-        }}
-      />
-
-      <div className="relative z-10 mx-auto w-full max-w-6xl px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-center">
-        {/* Left editorial column */}
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-          className="lg:col-span-6 flex flex-col items-start"
-        >
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#C5A267]/30 bg-[#121619]/90 px-3.5 py-1.5 mb-5">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#C5A267]" />
-            <span className="font-mono-tech text-[11px] tracking-wide text-[#D8D3C8]">
-              {t.hero.availability}
+      {/* Clean static 2-layer editorial fallback if WebGL is unavailable or reduced-motion */}
+      {showStaticPortrait && (
+        <div className="absolute inset-0 z-0 pointer-events-none select-none overflow-hidden">
+          <img
+            src={tier.isMobile ? '/images/hero-bg-mobile.webp' : '/images/hero-bg-2k.webp'}
+            alt=""
+            className="absolute inset-0 w-full h-full object-cover opacity-85"
+          />
+          <div className="hidden lg:flex absolute inset-0 items-center justify-center pointer-events-none">
+            <span className="font-editorial text-[9.5vw] leading-none tracking-[0.04em] text-[#F2F0EB]/20 whitespace-nowrap select-none -translate-y-8">
+              ABDUL MAJID
             </span>
           </div>
+          <img
+            src={tier.isMobile ? '/images/hero-subject-mobile.webp' : '/images/hero-subject-2k.webp'}
+            alt="Muhammad Abdul Majid editorial studio portrait"
+            className="absolute inset-0 w-full h-full object-cover object-top"
+          />
+        </div>
+      )}
 
-          <h1 className="font-editorial text-[2.9rem] sm:text-[4rem] lg:text-[4.65rem] leading-[0.95] font-medium tracking-[-0.015em] text-[#F3F1EC]">
-            <span className="block">{t.hero.nameLine1}</span>
-            <span className="block italic text-[#DEC088]">{t.hero.nameLine2}</span>
-          </h1>
+      {/* Subtle Cinema Vignette & Bottom Readability Scrim (keeps face & shoulders completely open) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#060708] via-[#060708]/35 to-[#060708]/25"
+      />
 
-          <p className="mt-5 max-w-lg text-[15px] sm:text-base leading-relaxed text-[#B6BCC1]">
-            {t.hero.role}
-          </p>
+      {/* Perimeter Editorial HUD */}
+      <div
+        ref={hudRef}
+        className="relative z-20 w-full max-w-[1380px] mx-auto px-5 sm:px-10 pb-8 sm:pb-12 will-change-transform"
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-end">
+          {/* Left: Semantic Name & Role (no eyebrow above heading) */}
+          <div className="lg:col-span-7 space-y-4">
+            <h1 className="font-editorial text-4xl sm:text-6xl xl:text-[4.65rem] leading-[0.98] tracking-[-0.025em] text-[#F2F0EB] font-normal">
+              {t.hero.nameLine1}{' '}
+              <span className="italic text-[#F2F0EB]/92">{t.hero.nameLine2}</span>
+            </h1>
 
-          <div className="mt-7 flex flex-wrap items-center gap-3">
-            <a
-              href="#works"
-              onClick={() => playSoftDetent()}
-              className="min-h-11 px-6 rounded-full bg-[#C5A267] hover:bg-[#DEC088] text-[#0B0D0E] text-sm font-semibold inline-flex items-center gap-2 transition-colors"
-            >
-              <span>{t.hero.ctaPrimary}</span>
-              <ArrowDownRight className="h-4 w-4" />
-            </a>
-            <a
-              href={LINKS.cvPdf}
-              download="CV_Muhammad_Abdul_Majid_Fullstack_AI_2026.pdf"
-              onClick={() => playSoftDetent()}
-              className="min-h-11 px-5 rounded-full border border-white/18 hover:border-[#C5A267]/60 bg-white/[0.03] text-[#F3F1EC] text-sm font-medium inline-flex items-center gap-2 transition-colors"
-            >
-              <Download className="h-4 w-4 text-[#C5A267]" />
-              <span>{t.hero.ctaSecondary}</span>
-            </a>
+            <p className="max-w-xl text-sm sm:text-[15px] leading-relaxed text-[#C6CBD2]">
+              {t.hero.role}
+            </p>
           </div>
 
-          <div className="mt-8 pt-6 border-t border-white/10 w-full max-w-lg grid grid-cols-3 gap-4">
-            {t.hero.proofItems.map((item) => (
-              <div key={item.value}>
-                <div className="font-mono-tech text-sm sm:text-base font-medium text-[#F3F1EC]">
-                  {item.value}
+          {/* Right: Availability Signal, Proof Ledger & Primary Actions */}
+          <div className="lg:col-span-5 flex flex-col lg:items-end gap-4">
+            <div className="inline-flex items-center gap-2 text-[11px] font-mono-tech tracking-[0.12em] uppercase text-[#E8C08B]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#D9A464]" />
+              <span>{t.hero.availability}</span>
+            </div>
+
+            <dl className="grid grid-cols-3 gap-4 sm:gap-6 w-full lg:w-auto border-t border-white/12 pt-4">
+              {t.hero.proofItems.map((item) => (
+                <div key={item.label} className="space-y-0.5">
+                  <dt className="font-mono-tech text-[10px] tracking-[0.12em] uppercase text-[#939AA4]">
+                    {item.label}
+                  </dt>
+                  <dd className="font-editorial text-lg sm:text-xl text-[#F2F0EB]">
+                    {item.value}
+                  </dd>
                 </div>
-                <div className="mt-0.5 text-[11px] sm:text-xs text-[#8E959B]">{item.label}</div>
-              </div>
-            ))}
-          </div>
-        </motion.div>
+              ))}
+            </dl>
 
-        {/* Right 3D Horological Obsidian Monolith Stage */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.97 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.8, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-          className="lg:col-span-6 relative flex flex-col items-center"
-        >
-          <div className="relative w-full h-[350px] sm:h-[430px] lg:h-[490px] rounded-2xl border border-[#C5A267]/16 bg-[#0E1113]/65 overflow-hidden">
-            {/* Subtle architectural corner reticles */}
-            <div aria-hidden="true" className="pointer-events-none absolute top-3.5 left-3.5 h-3.5 w-3.5 border-t border-l border-[#C5A267]/45" />
-            <div aria-hidden="true" className="pointer-events-none absolute top-3.5 right-3.5 h-3.5 w-3.5 border-t border-r border-[#C5A267]/45" />
-            <div aria-hidden="true" className="pointer-events-none absolute bottom-3.5 left-3.5 h-3.5 w-3.5 border-b border-l border-[#C5A267]/45" />
-            <div aria-hidden="true" className="pointer-events-none absolute bottom-3.5 right-3.5 h-3.5 w-3.5 border-b border-r border-[#C5A267]/45" />
-
-            <Suspense
-              fallback={
-                <div className="w-full h-full flex items-center justify-center">
-                  <div className="h-14 w-14 rounded-full border border-[#C5A267]/40 animate-pulse" />
-                </div>
-              }
-            >
-              <ObsidianMonolithCanvas
-                active={inView}
-                exploded={exploded}
-                onToggleExplode={handleToggleExplode}
-                tier={tier}
-                fallbackLabel={t.hero.fallbackLabel}
-              />
-            </Suspense>
-
-            {/* Layer labels revealed cleanly when monolith is in exploded mode */}
-            {exploded && (
-              <motion.div
-                initial={{ opacity: 0, x: 10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.3 }}
-                className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 hidden sm:flex flex-col gap-3 text-right"
+            <div className="flex flex-wrap items-center gap-3">
+              <a
+                href="#works"
+                onClick={() => playShutterClick()}
+                className="h-11 px-6 rounded-full bg-[#F2F0EB] text-[#060708] hover:bg-[#D9A464] transition-colors text-xs sm:text-sm font-semibold tracking-[0.03em] inline-flex items-center gap-2"
               >
-                {t.hero.strataLabels.map((lbl) => (
-                  <span
-                    key={lbl}
-                    className="font-mono-tech text-[10px] tracking-[0.12em] uppercase text-[#DEC088] bg-[#0B0D0E]/80 border border-[#C5A267]/30 px-2.5 py-1 rounded"
-                  >
-                    {lbl}
-                  </span>
-                ))}
-              </motion.div>
-            )}
-
-            {/* Centered HUD caption */}
-            <button
-              type="button"
-              onClick={handleToggleExplode}
-              className="absolute bottom-3.5 left-1/2 -translate-x-1/2 inline-flex items-center gap-2 rounded-full border border-[#C5A267]/28 bg-[#0B0D0E]/82 px-3.5 py-1.5 font-mono-tech text-[10px] sm:text-[11px] tracking-wide text-[#D4CFC4] hover:border-[#DEC088]/70 hover:text-[#DEC088] transition-colors whitespace-nowrap cursor-pointer"
-            >
-              <Layers className="h-3 w-3 text-[#C5A267]" />
-              <span>{exploded ? t.hero.monolithExpandedHint : t.hero.monolithHint}</span>
-            </button>
+                <span>{t.hero.ctaPrimary}</span>
+                <ArrowDownRight className="w-4 h-4" />
+              </a>
+              <a
+                href={LINKS.cvPdf}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => playShutterClick()}
+                className="h-11 px-5 rounded-full border border-white/20 bg-[#060708]/55 backdrop-blur-md text-[#F2F0EB] hover:border-[#D9A464]/70 hover:text-[#E8C08B] transition-colors text-xs sm:text-sm font-medium inline-flex items-center gap-2"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>{t.hero.ctaSecondary}</span>
+              </a>
+            </div>
           </div>
-        </motion.div>
+        </div>
+      </div>
+
+      {/* Subtle Scroll Cue */}
+      <div
+        ref={scrollCueRef}
+        aria-hidden="true"
+        className="hidden lg:flex pointer-events-none absolute right-8 top-1/2 -translate-y-1/2 z-20 flex-col items-center gap-3"
+      >
+        <span className="font-mono-tech text-[10px] tracking-[0.22em] uppercase text-[#939AA4] [writing-mode:vertical-rl]">
+          SCROLL
+        </span>
+        <span className="w-px h-14 bg-gradient-to-b from-[#D9A464]/80 to-transparent" />
       </div>
     </section>
   );

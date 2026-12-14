@@ -1,95 +1,198 @@
-import React from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowUpRight } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
-import { safeMediaUrl } from '../lib/safeUrl';
-import { playSoftDetent } from '../lib/sfx';
+import { detectDeviceTier } from '../lib/deviceTier';
+import { playShutterClick } from '../lib/cinemaAudio';
+import { scrollStore } from '../lib/scrollStore';
+
+gsap.registerPlugin(ScrollTrigger);
 
 export default function CraftSection({ onOpenProject }) {
   const { t } = useLanguage();
-  const portraitSrc = safeMediaUrl('/images/portrait.webp');
+  const tier = useMemo(() => detectDeviceTier(), []);
+  const outerRef = useRef(null);
+  const surfaceRef = useRef(null);
+  const photoRef = useRef(null);
+
+  useEffect(() => {
+    if (!outerRef.current) return undefined;
+
+    const ctx = gsap.context(() => {
+      // Track transition progress from Act II dark cinema into Act III Limestone
+      ScrollTrigger.create({
+        trigger: outerRef.current,
+        start: 'top bottom',
+        end: 'top top',
+        scrub: 0.45,
+        refreshPriority: 3,
+        onUpdate: (self) => {
+          scrollStore.craftProgress = self.progress;
+          scrollStore.webglActive = self.progress < 0.92;
+          if (self.progress > 0.45) {
+            scrollStore.activeChapter = 3;
+          }
+          if (surfaceRef.current && !tier.reducedMotion) {
+            const insetX = (1 - self.progress) * (tier.isMobile ? 2.5 : 4.5);
+            const radius = (1 - self.progress) * 28;
+            surfaceRef.current.style.clipPath = `inset(0% ${insetX.toFixed(2)}% 0% ${insetX.toFixed(2)}% round ${radius.toFixed(1)}px)`;
+          }
+        },
+      });
+
+      // Keep activeChapter = 3 while reading Craft, and sleep WebGL once fully opaque on Limestone
+      ScrollTrigger.create({
+        trigger: outerRef.current,
+        start: 'top 30%',
+        end: 'bottom 30%',
+        refreshPriority: 3,
+        onEnter: () => {
+          scrollStore.activeChapter = 3;
+          scrollStore.webglActive = false;
+        },
+        onEnterBack: () => {
+          scrollStore.activeChapter = 3;
+          scrollStore.webglActive = false;
+        },
+        onLeaveBack: () => {
+          scrollStore.webglActive = true;
+          scrollStore.craftProgress = 0;
+        },
+      });
+
+      // Subtle architectural parallax on the 4K studio portrait (overscanned so edges never gap)
+      if (photoRef.current && !tier.reducedMotion && !tier.isMobile) {
+        gsap.fromTo(
+          photoRef.current,
+          { yPercent: -4, scale: 1.12 },
+          {
+            yPercent: 4,
+            scale: 1.1,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: outerRef.current,
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: true,
+              refreshPriority: 3,
+            },
+          }
+        );
+      }
+    }, outerRef);
+
+    return () => ctx.revert();
+  }, [tier.isMobile, tier.reducedMotion]);
+
+  const portraitSrc = tier.isMobile
+    ? '/images/studio-craft-mobile.webp'
+    : '/images/studio-craft-2k.webp';
 
   return (
-    <section
-      id="craft"
-      className="relative scroll-mt-12 bg-[#F5F3EE] paper-grain-light text-[#14171A] py-16 sm:py-22 border-b border-[#14171A]/10"
-    >
-      <div className="mx-auto max-w-6xl px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-        {/* Left 5-col editorial portrait & statement */}
-        <div className="lg:col-span-5 lg:sticky lg:top-24">
-          <h2 className="font-editorial text-4xl sm:text-5xl font-medium tracking-tight text-[#14171A]">
-            {t.craft.heading}
-          </h2>
-          <p className="mt-4 font-editorial italic text-2xl sm:text-[1.65rem] leading-snug text-[#272D32]">
-            {t.craft.lead}
-          </p>
-          <p className="mt-4 text-sm sm:text-[15px] leading-relaxed text-[#4E555B]">
-            {t.craft.bio}
-          </p>
+    <section id="craft" ref={outerRef} className="relative z-30 bg-[#060708]">
+      <div
+        ref={surfaceRef}
+        className="limestone-surface text-[#111316] pt-28 sm:pt-32 pb-20 sm:pb-28 will-change-[clip-path]"
+      >
+        <div className="max-w-[1320px] mx-auto px-5 sm:px-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+            {/* Left Pinned Editorial Column: 4K Studio Portrait + Metric Ledger */}
+            <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-8">
+              <figure className="space-y-3">
+                <div className="overflow-hidden rounded-xl bg-[#D9D5CC] aspect-[3/4] shadow-[0_24px_60px_rgba(17,19,22,0.12)]">
+                  <img
+                    ref={photoRef}
+                    src={portraitSrc}
+                    alt="Muhammad Abdul Majid at studio architect desk"
+                    loading="lazy"
+                    className="w-full h-full object-cover object-center will-change-transform"
+                  />
+                </div>
+                <figcaption className="flex items-center justify-between font-mono-tech text-[11px] tracking-[0.1em] uppercase text-[#4C535C]">
+                  <span>{t.craft.portraitCaption}</span>
+                  <span>3.80 GPA · UNDIP</span>
+                </figcaption>
+              </figure>
 
-          <figure className="mt-7 max-w-[260px]">
-            <div className="rounded-xl overflow-hidden border border-[#14171A]/14 bg-[#E6E2D8] shadow-[0_14px_30px_rgba(20,23,26,0.08)]">
-              {portraitSrc && (
-                <img
-                  src={portraitSrc}
-                  alt={t.craft.portraitCaption}
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full aspect-[4/5] object-cover object-top"
-                />
-              )}
+              {/* Architectural Telemetry Ledger (replaces generic scrolling marquee) */}
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-t border-[#111316]/14 pt-6">
+                {t.filmstrip.map((item) => (
+                  <div key={item.label} className="space-y-0.5">
+                    <dd className="font-editorial text-2xl sm:text-[1.7rem] leading-none text-[#111316]">
+                      {item.metric}
+                    </dd>
+                    <dt className="text-[11px] leading-snug text-[#4C535C] pt-1">
+                      {item.label}
+                    </dt>
+                  </div>
+                ))}
+              </dl>
             </div>
-            <figcaption className="mt-2.5 font-mono-tech text-[11px] tracking-wide text-[#5B6268]">
-              {t.craft.portraitCaption}
-            </figcaption>
-          </figure>
-        </div>
 
-        {/* Right 7-col 3 concrete engineering pillars */}
-        <div className="lg:col-span-7 divide-y divide-[#14171A]/12 border-t border-b border-[#14171A]/12">
-          {t.craft.pillars.map((pillar) => (
-            <div key={pillar.number} className="py-7 sm:py-8">
-              <div className="flex items-baseline justify-between gap-4">
-                <h3 className="font-editorial text-2xl sm:text-3xl font-medium text-[#14171A]">
-                  {pillar.title}
-                </h3>
-                <span className="font-mono-tech text-xs tracking-[0.18em] text-[#8E6F3A]">
-                  {pillar.number}
-                </span>
+            {/* Right Editorial Monograph Column */}
+            <div className="lg:col-span-7 space-y-12">
+              <div className="space-y-5">
+                <h2 className="font-editorial text-4xl sm:text-5xl xl:text-[3.75rem] leading-[1.02] tracking-[-0.02em] text-[#111316] font-normal">
+                  {t.craft.heading}
+                </h2>
+                <p className="font-editorial text-xl sm:text-2xl leading-snug text-[#1E2227] max-w-2xl">
+                  {t.craft.lead}
+                </p>
+                <p className="text-sm sm:text-[15px] leading-relaxed text-[#4C535C] max-w-2xl">
+                  {t.craft.bio}
+                </p>
               </div>
 
-              <p className="mt-3 text-sm sm:text-[15px] leading-relaxed text-[#3E454B]">
-                {pillar.description}
-              </p>
+              {/* Three Hairline-Separated Engineering Pillars (zero identical boxed cards) */}
+              <div className="divide-y divide-[#111316]/14 border-t border-b border-[#111316]/14">
+                {t.craft.pillars.map((pillar) => (
+                  <article key={pillar.number} className="py-8 sm:py-10 space-y-4">
+                    <div className="flex items-baseline gap-4">
+                      <span className="font-mono-tech text-xs tracking-[0.14em] text-[#8E6733]">
+                        {pillar.number}
+                      </span>
+                      <h3 className="font-editorial text-2xl sm:text-3xl text-[#111316] font-normal">
+                        {pillar.title}
+                      </h3>
+                    </div>
 
-              <div className="mt-4 flex flex-wrap gap-1.5">
-                {pillar.tools.map((tool) => (
-                  <span
-                    key={tool}
-                    className="font-mono-tech text-[11px] text-[#2A3036] bg-[#EAE6DC] border border-[#14171A]/10 px-2.5 py-1 rounded"
-                  >
-                    {tool}
-                  </span>
+                    <p className="text-sm sm:text-[15px] leading-relaxed text-[#3B4148] max-w-2xl pl-0 sm:pl-9">
+                      {pillar.description}
+                    </p>
+
+                    <div className="flex flex-wrap gap-1.5 pl-0 sm:pl-9 pt-1">
+                      {pillar.tools.map((tool) => (
+                        <span
+                          key={tool}
+                          className="px-2.5 py-1 rounded-full border border-[#111316]/14 text-[11px] font-mono-tech text-[#2A2F36]"
+                        >
+                          {tool}
+                        </span>
+                      ))}
+                    </div>
+
+                    <div className="pl-0 sm:pl-9 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playShutterClick();
+                          onOpenProject(pillar.proofId);
+                        }}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-[0.04em] text-[#111316] hover:text-[#8E6733] transition-colors cursor-pointer"
+                      >
+                        <span className="text-[#4C535C] font-normal">{t.craft.ctaPrefix}</span>
+                        <span className="underline decoration-[#111316]/30 hover:decoration-[#8E6733]">
+                          {pillar.proofLabel}
+                        </span>
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </article>
                 ))}
               </div>
-
-              <div className="mt-5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    playSoftDetent();
-                    onOpenProject(pillar.proofId);
-                  }}
-                  className="inline-flex items-center gap-1.5 text-xs font-mono-tech tracking-wide text-[#14171A] hover:text-[#8E6F3A] transition-colors cursor-pointer"
-                >
-                  <span className="text-[#5B6268]">{t.craft.ctaPrefix}</span>
-                  <span className="underline underline-offset-4 decoration-[#C5A267]">
-                    {pillar.proofLabel}
-                  </span>
-                  <ArrowUpRight className="h-3.5 w-3.5 text-[#8E6F3A]" />
-                </button>
-              </div>
             </div>
-          ))}
+          </div>
         </div>
       </div>
     </section>

@@ -11,18 +11,18 @@ export default function NotFoundPage() {
   }, [t.meta.title]);
 
   return (
-    <main className="min-h-screen bg-[#0B0D0E] paper-grain-dark text-[#F3F1EC] flex items-center justify-center px-6">
+    <main className="min-h-screen bg-[#060708] text-[#F2F0EB] flex items-center justify-center px-6">
       <div className="max-w-md text-center">
-        <div className="font-mono-tech text-xs tracking-[0.26em] text-[#C5A267]">
+        <div className="font-mono-tech text-xs tracking-[0.26em] text-[#D9A464]">
           {t.notFound.code}
         </div>
-        <h1 className="mt-3 font-editorial text-5xl font-medium text-[#F3F1EC]">
+        <h1 className="mt-3 font-editorial text-5xl font-normal text-[#F2F0EB]">
           {t.notFound.title}
         </h1>
-        <p className="mt-3 text-sm text-[#9FA4A8]">{t.notFound.desc}</p>
+        <p className="mt-3 text-sm text-[#939AA4]">{t.notFound.desc}</p>
         <Link
           to="/"
-          className="mt-7 min-h-11 px-6 rounded-full bg-[#C5A267] hover:bg-[#DEC088] text-[#0B0D0E] text-xs font-semibold inline-flex items-center gap-2 transition-colors"
+          className="mt-7 min-h-11 px-6 rounded-full bg-[#F2F0EB] hover:bg-[#D9A464] text-[#060708] text-xs font-semibold inline-flex items-center gap-2 transition-colors"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>{t.notFound.back}</span>

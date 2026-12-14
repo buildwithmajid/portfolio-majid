@@ -1,131 +1,181 @@
-import React, { useState } from 'react';
-import { ArrowUp, ArrowUpRight, Check, Copy, Download, Github, Linkedin, MessageCircle } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { ArrowUp, Check, Copy, Download, ExternalLink } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { LINKS } from '../data/content';
+import { detectDeviceTier } from '../lib/deviceTier';
 import { safeExternalUrl } from '../lib/safeUrl';
-import { playMechanicalClick, playSoftDetent } from '../lib/sfx';
+import { playCopyChime, playShutterClick } from '../lib/cinemaAudio';
+import { scrollStore } from '../lib/scrollStore';
+
+gsap.registerPlugin(ScrollTrigger);
 
 export default function ClosingSection() {
   const { t } = useLanguage();
+  const tier = useMemo(() => detectDeviceTier(), []);
+  const outerRef = useRef(null);
+  const shutterRef = useRef(null);
   const [copied, setCopied] = useState(false);
+  const [videoVisible, setVideoVisible] = useState(false);
+
+  // Lazy-load the 1.26 MB ambient glass light video only when approaching Act V
+  useEffect(() => {
+    if (!tier.canPlayAmbientVideo || !outerRef.current) return undefined;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVideoVisible(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '320px 0px' }
+    );
+    io.observe(outerRef.current);
+    return () => io.disconnect();
+  }, [tier.canPlayAmbientVideo]);
+
+  useEffect(() => {
+    if (!outerRef.current) return undefined;
+    const ctx = gsap.context(() => {
+      ScrollTrigger.create({
+        trigger: outerRef.current,
+        start: 'top bottom',
+        end: 'top 15%',
+        scrub: 0.45,
+        refreshPriority: 1,
+        onUpdate: (self) => {
+          scrollStore.closingProgress = self.progress;
+          if (self.progress > 0.35) {
+            scrollStore.activeChapter = 5;
+            scrollStore.webglActive = false;
+          }
+          if (shutterRef.current && !tier.reducedMotion) {
+            const insetX = (1 - self.progress) * (tier.isMobile ? 2.5 : 4.5);
+            const radius = (1 - self.progress) * 28;
+            shutterRef.current.style.clipPath = `inset(0% ${insetX.toFixed(2)}% 0% ${insetX.toFixed(2)}% round ${radius.toFixed(1)}px)`;
+          }
+        },
+      });
+    }, outerRef);
+    return () => ctx.revert();
+  }, [tier.isMobile, tier.reducedMotion]);
 
   const handleCopyEmail = async () => {
-    playMechanicalClick();
     try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(LINKS.email);
-      } else {
-        const input = document.createElement('textarea');
-        input.value = LINKS.email;
-        input.setAttribute('readonly', '');
-        input.style.position = 'absolute';
-        input.style.left = '-9999px';
-        document.body.appendChild(input);
-        input.select();
-        document.execCommand('copy');
-        document.body.removeChild(input);
-      }
+      await navigator.clipboard.writeText(LINKS.email);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 2200);
+      playCopyChime();
+      window.setTimeout(() => setCopied(false), 2400);
     } catch {
       window.location.href = LINKS.mailto;
     }
   };
 
+  const handleBackToTop = () => {
+    playShutterClick();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const socialLinks = [
+    { label: t.closing.linkedin, href: safeExternalUrl(LINKS.linkedin) },
+    { label: t.closing.github, href: safeExternalUrl(LINKS.github) },
+    { label: t.closing.whatsapp, href: safeExternalUrl(LINKS.whatsapp) },
+  ];
+
   return (
-    <footer
-      id="contact"
-      className="relative scroll-mt-12 bg-[#0B0D0E] paper-grain-dark text-[#F3F1EC] pt-18 pb-16 sm:pt-24 sm:pb-16 border-t border-white/10 overflow-hidden below-fold-section"
-    >
-      {/* Subtle horological brass reticle behind CTA */}
+    <footer id="contact" ref={outerRef} className="relative z-30 bg-[#EAE7E1]">
       <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[540px] h-[540px] rounded-full border border-[#C5A267]/12"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[380px] h-[380px] rounded-full border border-dashed border-[#C5A267]/12"
-      />
-
-      <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8">
-        <div className="max-w-3xl">
-          <h2 className="font-editorial text-4xl sm:text-6xl font-medium tracking-tight leading-[1.02] text-[#F3F1EC]">
-            {t.closing.heading}
-          </h2>
-          <p className="mt-4 max-w-xl text-sm sm:text-base leading-relaxed text-[#A7AEB4]">
-            {t.closing.subtitle}
-          </p>
-
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={handleCopyEmail}
-              className="min-h-11 px-6 rounded-full bg-[#C5A267] hover:bg-[#DEC088] text-[#0B0D0E] text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
-            >
-              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-              <span>{copied ? t.closing.copied : t.closing.copyEmail}</span>
-              <span className="hidden sm:inline font-mono-tech text-xs opacity-75">
-                · {LINKS.email}
-              </span>
-            </button>
-
-            <a
-              href={LINKS.cvPdf}
-              download="CV_Muhammad_Abdul_Majid_Fullstack_AI_2026.pdf"
-              onClick={() => playSoftDetent()}
-              className="min-h-11 px-5 rounded-full border border-white/18 hover:border-[#C5A267]/65 text-sm font-medium text-[#F3F1EC] inline-flex items-center gap-2 transition-colors"
-            >
-              <Download className="h-4 w-4 text-[#C5A267]" />
-              <span>{t.closing.downloadCv}</span>
-            </a>
-          </div>
-
-          <div className="mt-7 flex flex-wrap items-center gap-3">
-            <a
-              href={safeExternalUrl(LINKS.linkedin)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="min-h-10 px-4 rounded-full border border-white/14 hover:border-[#C5A267]/60 bg-white/[0.03] text-xs font-mono-tech text-[#D4D8DB] hover:text-[#DEC088] inline-flex items-center gap-2 transition-colors"
-            >
-              <Linkedin className="h-3.5 w-3.5 text-[#C5A267]" />
-              <span>{t.closing.linkedin}</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </a>
-
-            <a
-              href={safeExternalUrl(LINKS.github)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="min-h-10 px-4 rounded-full border border-white/14 hover:border-[#C5A267]/60 bg-white/[0.03] text-xs font-mono-tech text-[#D4D8DB] hover:text-[#DEC088] inline-flex items-center gap-2 transition-colors"
-            >
-              <Github className="h-3.5 w-3.5 text-[#C5A267]" />
-              <span>{t.closing.github}</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </a>
-
-            <a
-              href={safeExternalUrl(LINKS.whatsapp)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="min-h-10 px-4 rounded-full border border-white/14 hover:border-[#C5A267]/60 bg-white/[0.03] text-xs font-mono-tech text-[#D4D8DB] hover:text-[#DEC088] inline-flex items-center gap-2 transition-colors"
-            >
-              <MessageCircle className="h-3.5 w-3.5 text-[#C5A267]" />
-              <span>{t.closing.whatsapp}</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </a>
-          </div>
-        </div>
-
-        <div className="mt-14 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs font-mono-tech text-[#8E959B]">
-          <span>{t.closing.footerNote}</span>
-          <a
-            href="#top"
-            onClick={() => playSoftDetent()}
-            className="inline-flex items-center gap-1.5 text-[#C8CCD0] hover:text-[#DEC088] transition-colors"
+        ref={shutterRef}
+        className="relative overflow-hidden bg-[#060708] text-[#F2F0EB] pt-24 sm:pt-32 pb-12 will-change-[clip-path]"
+      >
+        {/* Subtle Compressed Architectural Light Loop (lazy-loaded off-fold) */}
+        {videoVisible && tier.canPlayAmbientVideo && (
+          <video
+            aria-hidden="true"
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="metadata"
+            className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-38"
           >
-            <span>{t.closing.backToTop}</span>
-            <ArrowUp className="h-3.5 w-3.5" />
-          </a>
+            <source src="/media/ambient-finale.mp4" type="video/mp4" />
+          </video>
+        )}
+
+        {/* Deep Cinema Readability Scrim (fallback atmosphere when video is off) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_24%_32%,rgba(217,164,100,0.16),transparent_48%),linear-gradient(to_top,#060708_8%,rgba(6,7,8,0.68)_55%,rgba(6,7,8,0.86)_100%)]"
+        />
+
+        <div className="relative z-10 max-w-[1320px] mx-auto px-5 sm:px-10 space-y-16">
+          <div className="max-w-3xl space-y-6">
+            <h2 className="font-editorial text-4xl sm:text-6xl xl:text-[4.8rem] leading-[0.98] tracking-[-0.025em] text-[#F2F0EB] font-normal">
+              {t.closing.heading}
+            </h2>
+            <p className="text-sm sm:text-base leading-relaxed text-[#B6BCC4] max-w-xl">
+              {t.closing.subtitle}
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={handleCopyEmail}
+                className="h-12 px-6 rounded-full bg-[#F2F0EB] text-[#060708] hover:bg-[#D9A464] transition-colors text-xs sm:text-sm font-semibold tracking-[0.03em] inline-flex items-center gap-2 cursor-pointer"
+              >
+                {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                <span>{copied ? t.closing.copied : t.closing.copyEmail}</span>
+              </button>
+
+              <a
+                href={LINKS.cvPdf}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => playShutterClick()}
+                className="h-12 px-6 rounded-full border border-white/22 bg-[#060708]/55 backdrop-blur-md text-xs sm:text-sm font-medium text-[#F2F0EB] hover:border-[#D9A464] hover:text-[#E8C08B] transition-colors inline-flex items-center gap-2"
+              >
+                <Download className="w-4 h-4" />
+                <span>{t.closing.downloadCv}</span>
+              </a>
+            </div>
+
+            <p className="font-mono-tech text-xs text-[#939AA4] pt-1">{LINKS.email}</p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 pt-8 border-t border-white/12">
+            <div className="flex flex-wrap items-center gap-6">
+              {socialLinks.map((item) => (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => playShutterClick()}
+                  className="text-xs sm:text-sm text-[#C6CBD2] hover:text-[#D9A464] transition-colors inline-flex items-center gap-1.5"
+                >
+                  <span>{item.label}</span>
+                  <ExternalLink className="w-3.5 h-3.5 opacity-70" />
+                </a>
+              ))}
+            </div>
+
+            <div className="flex items-center justify-between sm:justify-end gap-6">
+              <span className="font-mono-tech text-[11px] tracking-[0.08em] text-[#939AA4]">
+                {t.closing.footerNote}
+              </span>
+              <button
+                type="button"
+                onClick={handleBackToTop}
+                aria-label={t.closing.backToTop}
+                className="h-9 px-3.5 rounded-full border border-white/16 text-xs text-[#F2F0EB] hover:border-[#D9A464] hover:text-[#E8C08B] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <span>{t.closing.backToTop}</span>
+                <ArrowUp className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </footer>

@@ -2,30 +2,34 @@ import React, { useEffect, useState } from 'react';
 import { Download, Volume2, VolumeX } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { LINKS } from '../data/content';
-import { isSoundEnabled, playSoftDetent, setSoundEnabled } from '../lib/sfx';
+import { isSoundEnabled, playShutterClick, setSoundEnabled } from '../lib/cinemaAudio';
+import { scrollStore } from '../lib/scrollStore';
 
 export default function Navbar() {
-  const { lang, toggleLang, t } = useLanguage();
-  const [scrolled, setScrolled] = useState(false);
-  const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
+  const { lang, setLang, t } = useLanguage();
+  const [soundOn, setSoundOn] = useState(isSoundEnabled());
+  const [chapter, setChapter] = useState(1);
+  const [overLight, setOverLight] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 36);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    const id = window.setInterval(() => {
+      const nextChapter = scrollStore.activeChapter || 1;
+      setChapter((prev) => (prev === nextChapter ? prev : nextChapter));
+      const isLight = nextChapter === 3 || nextChapter === 4;
+      setOverLight((prev) => (prev === isLight ? prev : isLight));
+    }, 180);
+    return () => window.clearInterval(id);
   }, []);
 
-  const handleToggleSound = () => {
+  const toggleSound = () => {
     const next = !soundOn;
     setSoundEnabled(next);
     setSoundOn(next);
-    if (next) playSoftDetent();
   };
 
-  const handleToggleLang = () => {
-    playSoftDetent();
-    toggleLang();
+  const toggleLang = () => {
+    playShutterClick();
+    setLang(lang === 'en' ? 'id' : 'en');
   };
 
   const navItems = [
@@ -35,73 +39,86 @@ export default function Navbar() {
     { href: '#contact', label: t.nav.contact },
   ];
 
-  return (
-    <header className="fixed top-0 inset-x-0 z-40 pointer-events-none px-3 sm:px-6 pt-3 sm:pt-4">
-      <nav
-        aria-label="Primary"
-        className={`pointer-events-auto mx-auto max-w-6xl flex items-center justify-between gap-2 rounded-full transition-all duration-300 ${
-          scrolled
-            ? 'bg-[#0E1113]/88 backdrop-blur-md border border-[#C5A267]/25 px-3.5 sm:px-5 py-2 shadow-[0_14px_34px_rgba(0,0,0,0.45)]'
-            : 'bg-transparent border border-transparent px-1 sm:px-2 py-2'
-        }`}
-      >
-        <a
-          href="#top"
-          className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 text-[#F3F1EC] group"
-        >
-          <span className="h-7 w-7 rounded-full border border-[#C5A267]/50 bg-[#14181B] flex items-center justify-center font-editorial text-sm font-semibold tracking-wider text-[#DEC088] group-hover:border-[#DEC088] transition-colors">
-            M
-          </span>
-          <span className="font-editorial text-lg sm:text-xl tracking-wide font-medium">
-            Abdul Majid
-          </span>
-        </a>
+  const surfaceClass = overLight
+    ? 'optical-glass-light text-[#111316]'
+    : 'optical-glass text-[#F2F0EB]';
 
-        <div className="hidden md:flex items-center gap-6">
-          {navItems.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              className="text-xs tracking-[0.14em] uppercase text-[#C8CCD0] hover:text-[#DEC088] transition-colors whitespace-nowrap"
-            >
-              {item.label}
-            </a>
-          ))}
+  const mutedText = overLight ? 'text-[#4C535C] hover:text-[#111316]' : 'text-[#939AA4] hover:text-[#F2F0EB]';
+  const dividerBg = overLight ? 'bg-[#111316]/15' : 'bg-white/15';
+  const controlBorder = overLight
+    ? 'border-[#111316]/15 text-[#111316] hover:bg-[#111316]/6'
+    : 'border-white/14 text-[#F2F0EB] hover:bg-white/8';
+
+  return (
+    <header className="fixed top-3 sm:top-5 inset-x-0 z-40 flex justify-center px-3 sm:px-6 pointer-events-none">
+      <nav
+        aria-label="Primary navigation"
+        className={`pointer-events-auto flex items-center justify-between gap-2 sm:gap-5 px-3.5 sm:px-5 h-12 sm:h-13 rounded-full transition-colors duration-500 shadow-[0_14px_40px_rgba(0,0,0,0.28)] max-w-4xl w-full ${surfaceClass}`}
+      >
+        <div className="flex items-center gap-3">
+          <a
+            href="#top"
+            onClick={() => playShutterClick()}
+            className="font-editorial text-lg sm:text-xl tracking-[0.06em] leading-none font-medium"
+          >
+            Majid
+          </a>
+          <span className={`hidden sm:inline-block h-3.5 w-px ${dividerBg}`} aria-hidden="true" />
+          <span
+            className={`hidden sm:inline-block font-mono-tech text-[11px] tracking-[0.14em] ${
+              overLight ? 'text-[#4C535C]' : 'text-[#939AA4]'
+            }`}
+          >
+            0{chapter} / 05
+          </span>
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <ul className="hidden md:flex items-center gap-6">
+          {navItems.map((item) => (
+            <li key={item.href}>
+              <a
+                href={item.href}
+                onClick={() => playShutterClick()}
+                className={`text-xs tracking-[0.08em] uppercase transition-colors ${mutedText}`}
+              >
+                {item.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <button
             type="button"
-            onClick={handleToggleLang}
+            onClick={toggleLang}
             aria-label={t.nav.langSwitch}
-            className="h-9 px-2.5 rounded-full border border-white/15 bg-white/5 hover:border-[#C5A267]/55 text-[11px] font-mono-tech tracking-wider text-[#F3F1EC] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className={`h-8 px-2.5 rounded-full border text-[11px] font-mono-tech tracking-[0.12em] uppercase transition-colors cursor-pointer ${controlBorder}`}
           >
-            <span className={lang === 'en' ? 'text-[#DEC088] font-medium' : 'text-[#8E949A]'}>
-              EN
-            </span>
-            <span className="mx-1 text-white/25">/</span>
-            <span className={lang === 'id' ? 'text-[#DEC088] font-medium' : 'text-[#8E949A]'}>
-              ID
-            </span>
+            {lang === 'en' ? 'EN' : 'ID'}
           </button>
 
           <button
             type="button"
-            onClick={handleToggleSound}
+            onClick={toggleSound}
             aria-label={soundOn ? t.nav.soundOn : t.nav.soundOff}
             title={soundOn ? t.nav.soundOn : t.nav.soundOff}
-            className="h-9 w-9 rounded-full border border-white/15 bg-white/5 hover:border-[#C5A267]/55 flex items-center justify-center text-[#C8CCD0] hover:text-[#DEC088] transition-colors cursor-pointer shrink-0"
+            className={`h-8 w-8 rounded-full border inline-flex items-center justify-center transition-colors cursor-pointer ${controlBorder}`}
           >
-            {soundOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+            {soundOn ? <Volume2 className="w-3.5 h-3.5 text-[#D9A464]" /> : <VolumeX className="w-3.5 h-3.5" />}
           </button>
 
           <a
             href={LINKS.cvPdf}
-            download="CV_Muhammad_Abdul_Majid_Fullstack_AI_2026.pdf"
-            onClick={() => playSoftDetent()}
-            className="h-9 px-3 sm:px-4 rounded-full bg-[#C5A267] hover:bg-[#DEC088] text-[#0B0D0E] text-xs font-semibold tracking-wide inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => playShutterClick()}
+            className={`h-8 px-3 sm:px-3.5 rounded-full text-[11px] font-semibold tracking-[0.06em] inline-flex items-center gap-1.5 transition-colors ${
+              overLight
+                ? 'bg-[#111316] text-[#EAE7E1] hover:bg-[#1E2329]'
+                : 'bg-[#F2F0EB] text-[#060708] hover:bg-[#D9A464]'
+            }`}
           >
-            <Download className="h-3.5 w-3.5" />
+            <Download className="w-3 h-3" />
             <span className="hidden sm:inline">{t.nav.resume}</span>
             <span className="sm:hidden">{t.nav.resumeShort}</span>
           </a>

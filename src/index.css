@@ -1,56 +1,84 @@
 @import "tailwindcss";
-@import "@fontsource/cormorant-garamond/400.css";
-@import "@fontsource/cormorant-garamond/500.css";
-@import "@fontsource/cormorant-garamond/600.css";
-@import "@fontsource/cormorant-garamond/400-italic.css";
-@import "@fontsource/cormorant-garamond/500-italic.css";
-@import "@fontsource/plus-jakarta-sans/400.css";
-@import "@fontsource/plus-jakarta-sans/500.css";
-@import "@fontsource/plus-jakarta-sans/600.css";
-@import "@fontsource/plus-jakarta-sans/700.css";
+@import "@fontsource/bodoni-moda/400.css";
+@import "@fontsource/bodoni-moda/500.css";
+@import "@fontsource/bodoni-moda/600.css";
+@import "@fontsource/bodoni-moda/400-italic.css";
+@import "@fontsource/bodoni-moda/500-italic.css";
+@import "@fontsource/manrope/400.css";
+@import "@fontsource/manrope/500.css";
+@import "@fontsource/manrope/600.css";
+@import "@fontsource/manrope/700.css";
 @import "@fontsource/jetbrains-mono/400.css";
 @import "@fontsource/jetbrains-mono/500.css";
 
 @theme {
-  --font-serif: "Cormorant Garamond", Georgia, serif;
-  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-serif: "Bodoni Moda", Georgia, serif;
+  --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  --color-obsidian: #0B0D0E;
-  --color-charcoal: #121517;
-  --color-graphite: #191D20;
-  --color-alabaster: #F5F3EE;
-  --color-stone: #ECE8DF;
-  --color-ink-light: #F3F1EC;
-  --color-ink-muted-dark: #9FA4A8;
-  --color-ink-dark: #14171A;
-  --color-ink-muted-light: #4E555B;
-  --color-brass: #C5A267;
-  --color-brass-soft: #DEC088;
+  --color-cinema: #060708;
+  --color-slate-stage: #0E1115;
+  --color-graphite: #171B21;
+  --color-limestone: #EAE7E1;
+  --color-limestone-deep: #DFDBD2;
+  --color-silver-ink: #F2F0EB;
+  --color-silver-muted: #939AA4;
+  --color-carbon: #111316;
+  --color-carbon-muted: #4C535C;
+  --color-tungsten: #D9A464;
+  --color-tungsten-soft: #E8C08B;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: var(--color-obsidian);
-    color: var(--color-ink-light);
-    scroll-behavior: smooth;
-    scrollbar-color: rgba(197, 162, 103, 0.45) #0B0D0E;
+    background-color: var(--color-cinema);
+    color: var(--color-silver-ink);
+    scrollbar-width: thin;
+    scrollbar-color: rgba(217, 164, 100, 0.42) #060708;
   }
 
   body {
     margin: 0;
-    background-color: var(--color-obsidian);
-    color: var(--color-ink-light);
+    background-color: var(--color-cinema);
+    color: var(--color-silver-ink);
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    caret-color: var(--color-tungsten);
   }
 
   ::selection {
-    background-color: rgba(197, 162, 103, 0.28);
-    color: #F3F1EC;
+    background-color: rgba(217, 164, 100, 0.28);
+    color: #F2F0EB;
   }
+
+  a,
+  button {
+    text-underline-offset: 4px;
+  }
+
+  :focus-visible {
+    outline: 1.5px solid rgba(217, 164, 100, 0.85);
+    outline-offset: 3px;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #060708;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(217, 164, 100, 0.36);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(217, 164, 100, 0.65);
 }
 
 .font-editorial {
@@ -63,32 +91,29 @@
   font-variant-numeric: tabular-nums;
 }
 
-.paper-grain-dark {
-  background-image: url('/images/paper-dark-linen.webp');
-  background-size: 460px auto;
-  background-repeat: repeat;
+.optical-glass {
+  background-color: rgba(10, 12, 15, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(242, 240, 235, 0.1);
 }
 
-.paper-grain-light {
-  background-image: linear-gradient(rgba(245, 243, 238, 0.85), rgba(245, 243, 238, 0.85)),
-    url('/images/paper-oatmeal.webp');
-  background-size: auto, 460px auto;
-  background-repeat: no-repeat, repeat;
+.optical-glass-light {
+  background-color: rgba(234, 231, 225, 0.82);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(17, 19, 22, 0.12);
 }
 
-.paper-grain-stone {
-  background-image: linear-gradient(rgba(236, 232, 223, 0.86), rgba(236, 232, 223, 0.86)),
-    url('/images/paper-oatmeal.webp');
-  background-size: auto, 460px auto;
-  background-repeat: no-repeat, repeat;
+.cinema-film-grain {
+  background-image: radial-gradient(rgba(242, 240, 235, 0.04) 1px, transparent 0);
+  background-size: 3px 3px;
 }
 
-.atelier-perspective {
-  perspective: 1400px;
-}
-
-.atelier-preserve-3d {
-  transform-style: preserve-3d;
+.limestone-surface {
+  background-color: var(--color-limestone);
+  background-image: radial-gradient(circle at 18% 12%, rgba(255, 255, 255, 0.55), transparent 52%),
+    radial-gradient(circle at 86% 78%, rgba(17, 19, 22, 0.035), transparent 55%);
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -98,27 +123,4 @@
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
-}
-
-@keyframes atelierFilmstrip {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  100% {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-
-.filmstrip-track {
-  animation: atelierFilmstrip 34s linear infinite;
-  will-change: transform;
-}
-
-.filmstrip-wrap:hover .filmstrip-track {
-  animation-play-state: paused !important;
-}
-
-.below-fold-section {
-  content-visibility: auto;
-  contain-intrinsic-size: 1px 640px;
 }
