@@ -129,7 +129,7 @@ export default function CraftSection({ onOpenProject }) {
     : '/images/studio-craft-2k.webp';
 
   return (
-    <section id="craft" ref={outerRef} className="relative z-30 bg-[#060708]">
+    <section id="craft" ref={outerRef} className="relative z-30 bg-transparent">
       <div
         ref={surfaceRef}
         className="limestone-surface text-[#111316] pt-28 sm:pt-32 pb-20 sm:pb-28 will-change-[clip-path]"

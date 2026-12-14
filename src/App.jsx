@@ -153,7 +153,7 @@ function HomePage() {
         <BehindTheBuildDeck onOpenProject={setActiveProjectId} />
         <JourneySection />
       </main>
-      <ClosingSection />
+      <ClosingSection webglFallback={webglFallback} />
       <ProjectDrawer project={activeProject} onClose={() => setActiveProjectId(null)} />
     </div>
   );

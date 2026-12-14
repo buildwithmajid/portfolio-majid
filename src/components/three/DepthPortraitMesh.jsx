@@ -20,16 +20,11 @@ const SUBJECT_VERTEX_SHADER = /* glsl */ `
     vDepth = depth;
 
     vec3 pos = position;
-    // Smooth volumetric Z relief driven by Gaussian-smoothed depth dome
     float breath = sin(uTime * 0.9) * 0.012 * depth;
     pos.z += depth * uDepthScale + breath;
-
-    // Gentle perspective turn responding to pointer
     pos.x += uMouse.x * depth * 0.065;
     pos.y += uMouse.y * depth * 0.042;
-
-    // Slight forward presence as scroll dollies in
-    pos.z += uScroll * depth * 0.22;
+    pos.z += uScroll * depth * 0.18;
 
     gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
   }
@@ -54,12 +49,10 @@ const SUBJECT_FRAGMENT_SHADER = /* glsl */ `
     float r1 = radius * 0.45;
     float r2 = radius;
     vec4 acc = texture2D(uTexture, uv) * 0.22;
-    // Inner soft Gaussian ring
     acc += texture2D(uTexture, uv + vec2(r1, 0.0)) * 0.11;
     acc += texture2D(uTexture, uv + vec2(-r1, 0.0)) * 0.11;
     acc += texture2D(uTexture, uv + vec2(0.0, r1 * 1.4)) * 0.11;
     acc += texture2D(uTexture, uv + vec2(0.0, -r1 * 1.4)) * 0.11;
-    // Outer soft optical bokeh ring
     acc += texture2D(uTexture, uv + vec2(r2 * 0.72, r2)) * 0.085;
     acc += texture2D(uTexture, uv + vec2(-r2 * 0.72, r2)) * 0.085;
     acc += texture2D(uTexture, uv + vec2(r2 * 0.72, -r2)) * 0.085;
@@ -73,27 +66,31 @@ const SUBJECT_FRAGMENT_SHADER = /* glsl */ `
     vec2 sampleUv = clamp(vUv + parallaxOffset, 0.002, 0.998);
 
     vec4 tex = sampleBlurred(sampleUv, uBlur * 0.0062);
-    if (tex.a < 0.015) discard;
+    if (tex.a < 0.02) discard;
 
-    // Estimate local relief normal from depth gradient for living studio tungsten rim light sweep
+    // Living tungsten + midnight sapphire studio rim lights
     float dR = texture2D(uDepthMap, clamp(sampleUv + vec2(0.008, 0.0), 0.0, 1.0)).r;
     float dU = texture2D(uDepthMap, clamp(sampleUv + vec2(0.0, 0.012), 0.0, 1.0)).r;
     vec2 grad = vec2(depth - dR, depth - dU);
     float lightWaveX = sin(uTime * 0.58) * 0.28;
     float lightWaveY = cos(uTime * 0.42) * 0.14;
-    vec2 lightDir = normalize(vec2(0.72 + lightWaveX + uMouse.x * 0.55, 0.32 + lightWaveY + uMouse.y * 0.45));
-    float rim = clamp(dot(grad * 10.5, lightDir), 0.0, 1.0);
+    vec2 warmDir = normalize(vec2(0.72 + lightWaveX + uMouse.x * 0.55, 0.32 + lightWaveY + uMouse.y * 0.45));
+    vec2 coolDir = normalize(vec2(-0.85, 0.25));
+    float warmRim = clamp(dot(grad * 10.5, warmDir), 0.0, 1.0);
+    float coolRim = clamp(dot(grad * 8.5, coolDir), 0.0, 1.0);
     float edgeMask = smoothstep(0.06, 0.65, depth) * (1.0 - smoothstep(0.68, 0.98, depth));
+
     vec3 tungsten = vec3(0.851, 0.643, 0.392);
-    float rimPulse = 0.16 + 0.05 * sin(uTime * 0.85);
+    vec3 sapphire = vec3(0.28, 0.48, 0.82);
+    float rimPulse = 0.18 + 0.05 * sin(uTime * 0.85);
 
-    vec3 color = tex.rgb + tungsten * rim * edgeMask * rimPulse;
+    vec3 color = tex.rgb + tungsten * warmRim * edgeMask * rimPulse + sapphire * coolRim * edgeMask * 0.12;
 
-    // Subtle grounding vignette near bottom hem to blend cleanly into cinema darkroom
-    float bottomFade = smoothstep(0.0, 0.16, vUv.y);
-    color *= mix(0.62, 1.0, bottomFade);
+    // Gentle bottom hem feathering into mirrored floor
+    float bottomFade = smoothstep(0.0, 0.14, vUv.y);
+    color *= mix(0.58, 1.0, bottomFade);
 
-    gl_FragColor = vec4(color, tex.a * uOpacity);
+    gl_FragColor = vec4(color, tex.a * uOpacity * smoothstep(0.0, 0.03, vUv.y));
   }
 `;
 
@@ -115,28 +112,18 @@ const BG_FRAGMENT_SHADER = /* glsl */ `
   varying vec2 vUv;
 
   void main() {
-    float r = 0.0025 + uBlur * 0.014;
-    vec4 c = texture2D(uTexture, vUv) * 0.32;
-    c += texture2D(uTexture, clamp(vUv + vec2(r, 0.0), 0.001, 0.999)) * 0.17;
-    c += texture2D(uTexture, clamp(vUv - vec2(r, 0.0), 0.001, 0.999)) * 0.17;
-    c += texture2D(uTexture, clamp(vUv + vec2(0.0, r * 1.4), 0.001, 0.999)) * 0.17;
-    c += texture2D(uTexture, clamp(vUv - vec2(0.0, r * 1.4), 0.001, 0.999)) * 0.17;
+    float r = 0.0025 + uBlur * 0.012;
+    vec4 c = texture2D(uTexture, vUv) * 0.36;
+    c += texture2D(uTexture, clamp(vUv + vec2(r, 0.0), 0.001, 0.999)) * 0.16;
+    c += texture2D(uTexture, clamp(vUv - vec2(r, 0.0), 0.001, 0.999)) * 0.16;
+    c += texture2D(uTexture, clamp(vUv + vec2(0.0, r * 1.4), 0.001, 0.999)) * 0.16;
+    c += texture2D(uTexture, clamp(vUv - vec2(0.0, r * 1.4), 0.001, 0.999)) * 0.16;
 
-    // Atmospheric corridor light shift following cursor
     vec2 center = vec2(0.5 + uMouse.x * 0.08, 0.45 + uMouse.y * 0.06);
     float radial = 1.0 - smoothstep(0.18, 0.85, distance(vUv, center));
-    vec3 coolMist = vec3(0.16, 0.19, 0.23);
-    vec3 warmEdge = vec3(0.851, 0.643, 0.392);
-    float pulse = 0.5 + 0.5 * sin(uTime * 0.55);
-
-    vec3 color = c.rgb * (0.82 + radial * 0.24) + coolMist * radial * 0.06 + warmEdge * radial * 0.025 * pulse;
-
-    // Cinema darkroom edge vignette
+    vec3 color = c.rgb * (0.85 + radial * 0.22);
     float vig = 1.0 - smoothstep(0.32, 0.92, distance(vUv, vec2(0.5, 0.48)));
-    color *= mix(0.32, 1.0, vig);
-
-    // Darken gently during scroll-out into Act II theater
-    color *= mix(1.0, 0.25, uBlur);
+    color *= mix(0.32, 1.0, vig) * mix(1.0, 0.25, uBlur);
 
     gl_FragColor = vec4(color, uOpacity);
   }
@@ -178,7 +165,7 @@ function getCoverScale(camera, viewportAspect, planeZ, imageAspect, overscan = 1
   return [w * overscan, h * overscan];
 }
 
-export default function DepthPortraitMesh() {
+export default function DepthPortraitMesh({ isGalleryWorld = true }) {
   const { camera, size, gl } = useThree();
   const tier = useMemo(() => detectDeviceTier(), []);
   const groupRef = useRef(null);
@@ -198,9 +185,11 @@ export default function DepthPortraitMesh() {
     const bgUrl = tier.isMobile || tier.lowEnd ? '/images/hero-bg-mobile.webp' : '/images/hero-bg-2k.webp';
     const subjectUrl = tier.isMobile || tier.lowEnd ? '/images/hero-subject-mobile.webp' : '/images/hero-subject-2k.webp';
 
-    const bgTex = loader.load(bgUrl);
-    bgTex.colorSpace = THREE.SRGBColorSpace;
-    bgTex.anisotropy = maxAniso;
+    const bgTex = isGalleryWorld ? null : loader.load(bgUrl);
+    if (bgTex) {
+      bgTex.colorSpace = THREE.SRGBColorSpace;
+      bgTex.anisotropy = maxAniso;
+    }
 
     const subjectTex = loader.load(subjectUrl);
     subjectTex.colorSpace = THREE.SRGBColorSpace;
@@ -210,16 +199,18 @@ export default function DepthPortraitMesh() {
     depthTex.colorSpace = THREE.NoColorSpace;
 
     return { bgTex, subjectTex, depthTex };
-  }, [gl, tier.isMobile, tier.lowEnd]);
+  }, [gl, tier.isMobile, tier.lowEnd, isGalleryWorld]);
 
   const titleTextures = useMemo(() => {
-    const top = createTypographyPlaneTexture('MUHAMMAD', 0.19);
-    const bottom = createTypographyPlaneTexture('ABDUL MAJID', 0.26);
-    return { top, bottom };
-  }, []);
+    if (!isGalleryWorld) return { top: null, bottom: null };
+    return {
+      top: createTypographyPlaneTexture('MUHAMMAD', 0.2),
+      bottom: createTypographyPlaneTexture('ABDUL MAJID', 0.28),
+    };
+  }, [isGalleryWorld]);
 
-  // Re-draw serif canvas textures once Bodoni Moda font finishes loading
   useEffect(() => {
+    if (!isGalleryWorld) return undefined;
     let active = true;
     if (typeof document !== 'undefined' && document.fonts?.ready) {
       document.fonts.ready.then(() => {
@@ -237,18 +228,18 @@ export default function DepthPortraitMesh() {
           ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 12);
           tex.needsUpdate = true;
         };
-        redraw(titleTextures.top, 'MUHAMMAD', 0.19);
-        redraw(titleTextures.bottom, 'ABDUL MAJID', 0.26);
+        redraw(titleTextures.top, 'MUHAMMAD', 0.2);
+        redraw(titleTextures.bottom, 'ABDUL MAJID', 0.28);
       });
     }
     return () => {
       active = false;
     };
-  }, [titleTextures]);
+  }, [titleTextures, isGalleryWorld]);
 
   useEffect(() => {
     return () => {
-      textures.bgTex.dispose();
+      textures.bgTex?.dispose();
       textures.subjectTex.dispose();
       textures.depthTex.dispose();
       titleTextures.top?.dispose();
@@ -263,10 +254,10 @@ export default function DepthPortraitMesh() {
       uMouse: { value: new THREE.Vector2(0, 0) },
       uTime: { value: 0 },
       uScroll: { value: 0 },
-      uDepthScale: { value: tier.lowEnd ? 0.16 : 0.28 },
+      uDepthScale: { value: tier.lowEnd ? 0.16 : 0.26 },
       uBlur: { value: 0 },
       uOpacity: { value: 1 },
-      uParallax: { value: tier.isTouch ? 0.008 : 0.017 },
+      uParallax: { value: tier.isTouch ? 0.008 : 0.016 },
     }),
     [textures, tier.lowEnd, tier.isTouch]
   );
@@ -283,30 +274,23 @@ export default function DepthPortraitMesh() {
   );
 
   const viewportAspect = size.width / Math.max(size.height, 1);
-  const bgScale = useMemo(
-    () => getCoverScale(camera, viewportAspect, -1.8, 16 / 9, 1.16),
+  const mobileBgScale = useMemo(
+    () => getCoverScale(camera, viewportAspect, -1.8, 16 / 9, 1.14),
     [camera, viewportAspect]
   );
-  const subjectScale = useMemo(
-    () => getCoverScale(camera, viewportAspect, 0.0, 16 / 9, tier.isMobile ? 1.06 : 1.03),
-    [camera, viewportAspect, tier.isMobile]
+  const mobileSubjectScale = useMemo(
+    () => getCoverScale(camera, viewportAspect, 0.0, 16 / 9, 1.06),
+    [camera, viewportAspect]
   );
-
-  const titleWidth = useMemo(() => {
-    const dist = Math.abs(camera.position.z - -0.85);
-    const visH = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * dist;
-    const visW = visH * viewportAspect;
-    return Math.min(visW * 0.94, 7.6);
-  }, [camera, viewportAspect]);
 
   const smoothHeroRef = useRef(0);
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
-    smoothHeroRef.current = dampValue(smoothHeroRef.current, scrollStore.heroProgress, 7.5, dt);
+    smoothHeroRef.current = dampValue(smoothHeroRef.current, scrollStore.heroProgress, 7.2, dt);
     const p = smoothHeroRef.current;
 
-    const visible = p < 0.94 && !scrollStore.worksPinnedActive;
+    const visible = p < 0.48 && !scrollStore.worksPinnedActive && scrollStore.activeChapter === 1;
     if (groupRef.current) {
       groupRef.current.visible = visible;
     }
@@ -316,84 +300,90 @@ export default function DepthPortraitMesh() {
     const my = scrollStore.mouseY;
     const elapsed = state.clock.elapsedTime;
 
-    // Opacity & optical rack-focus dissolve cleanly before Act II enters
-    const dissolve = THREE.MathUtils.smoothstep(p, 0.42, 0.9);
+    // Dissolve portrait into luminous mist WELL BEFORE camera flies past z = +4.5 through glass gates
+    const dissolve = THREE.MathUtils.smoothstep(p, 0.12, 0.44);
     const opacity = 1 - dissolve;
-    const blur = THREE.MathUtils.smoothstep(p, 0.28, 0.88);
+    const blur = THREE.MathUtils.smoothstep(p, 0.06, 0.40);
 
-    // Layer 0: Architectural Concrete Corridor (breathing studio drift + counter-parallax)
-    const driftX = Math.sin(elapsed * 0.36) * 0.06;
-    const driftY = Math.cos(elapsed * 0.28) * 0.03;
-    if (bgRef.current) {
-      bgRef.current.position.x = -mx * 0.26 - driftX;
-      bgRef.current.position.y = -my * 0.14 - driftY - p * 0.12;
-      bgRef.current.position.z = -1.8 - p * 0.65;
-      const s = 1 + p * 0.06 + Math.sin(elapsed * 0.4) * 0.008;
-      bgRef.current.scale.set(bgScale[0] * s, bgScale[1] * s, 1);
-    }
-    if (bgMatRef.current) {
-      bgMatRef.current.uniforms.uBlur.value = blur;
-      bgMatRef.current.uniforms.uOpacity.value = opacity;
-      bgMatRef.current.uniforms.uMouse.value.set(mx, my);
-      bgMatRef.current.uniforms.uTime.value = elapsed;
+    if (isGalleryWorld) {
+      // World-space Atrium positioning (grounded nicely over y = -1.75 mirrored floor at z = +2.85)
+      const textFade = 1 - THREE.MathUtils.smoothstep(p, 0.08, 0.36);
+      if (titleTopRef.current) {
+        titleTopRef.current.position.x = -mx * 0.14 - p * 3.0;
+        titleTopRef.current.position.y = 0.82 - my * 0.05 + p * 0.3;
+        titleTopRef.current.position.z = 1.65;
+      }
+      if (titleBottomRef.current) {
+        titleBottomRef.current.position.x = -mx * 0.16 + p * 3.2;
+        titleBottomRef.current.position.y = -0.02 - my * 0.06 - p * 0.2;
+        titleBottomRef.current.position.z = 1.7;
+      }
+      if (titleTopMatRef.current) titleTopMatRef.current.opacity = textFade;
+      if (titleBottomMatRef.current) titleBottomMatRef.current.opacity = textFade;
+
+      if (subjectRef.current) {
+        subjectRef.current.position.x = mx * 0.1 + Math.sin(elapsed * 0.36) * 0.03;
+        subjectRef.current.position.y = -0.02 + Math.sin(elapsed * 0.72) * 0.016 + p * 0.24;
+        subjectRef.current.position.z = 2.85 - p * 0.5;
+        subjectRef.current.rotation.y = mx * 0.05 + Math.sin(elapsed * 0.45) * 0.012;
+        subjectRef.current.rotation.x = -my * 0.025;
+        // 16:9 RGBA cutout scaled cleanly to touch mirrored floor at y = -1.75 (height = 3.5 -> half = 1.75!)
+        const driftScale = 1 + p * 0.06;
+        subjectRef.current.scale.set(6.22 * driftScale, 3.5 * driftScale, 1);
+      }
+    } else {
+      // Lightweight mobile 2.5D portrait mode
+      if (bgRef.current) {
+        bgRef.current.position.x = -mx * 0.15;
+        bgRef.current.position.y = -my * 0.1;
+        bgRef.current.position.z = -1.8;
+        bgRef.current.scale.set(mobileBgScale[0], mobileBgScale[1], 1);
+      }
+      if (bgMatRef.current) {
+        bgMatRef.current.uniforms.uBlur.value = blur;
+        bgMatRef.current.uniforms.uOpacity.value = opacity;
+        bgMatRef.current.uniforms.uMouse.value.set(mx, my);
+        bgMatRef.current.uniforms.uTime.value = elapsed;
+      }
+      if (subjectRef.current) {
+        subjectRef.current.position.set(mx * 0.08, -0.08, 0);
+        subjectRef.current.scale.set(mobileSubjectScale[0], mobileSubjectScale[1], 1);
+      }
     }
 
-    // Middle Layer: Sandwiched Sculptural Typography behind Majid's shoulders!
-    const textFade = 1 - THREE.MathUtils.smoothstep(p, 0.18, 0.72);
-    if (titleTopRef.current) {
-      titleTopRef.current.position.x = -mx * 0.12 - p * 1.45;
-      titleTopRef.current.position.y = 0.76 - my * 0.05 + p * 0.18;
-      titleTopRef.current.position.z = -0.85 - p * 0.25;
-    }
-    if (titleBottomRef.current) {
-      titleBottomRef.current.position.x = -mx * 0.14 + p * 1.55;
-      titleBottomRef.current.position.y = -0.02 - my * 0.06 - p * 0.14;
-      titleBottomRef.current.position.z = -0.82 - p * 0.2;
-    }
-    if (titleTopMatRef.current) titleTopMatRef.current.opacity = textFade;
-    if (titleBottomMatRef.current) titleBottomMatRef.current.opacity = textFade;
-
-    // Layer 1: True 3D Depth-Displaced Foreground Cutout of Majid (gentle breathing presence + dolly-in)
-    if (subjectRef.current) {
-      subjectRef.current.position.x = mx * 0.11 + driftX * 0.45;
-      subjectRef.current.position.y =
-        my * 0.055 + Math.sin(elapsed * 0.72) * 0.014 - p * 0.08 - (tier.isMobile ? 0.08 : 0.02);
-      subjectRef.current.position.z = p * 0.58;
-      subjectRef.current.rotation.y = mx * 0.048 + Math.sin(elapsed * 0.45) * 0.012;
-      subjectRef.current.rotation.x = -my * 0.03 + Math.cos(elapsed * 0.35) * 0.006;
-      const fgScale = 1 + p * 0.09;
-      subjectRef.current.scale.set(subjectScale[0] * fgScale, subjectScale[1] * fgScale, 1);
-    }
     if (subjectMatRef.current) {
-      subjectMatRef.current.uniforms.uMouse.value.set(mx, my);
-      subjectMatRef.current.uniforms.uTime.value = elapsed;
-      subjectMatRef.current.uniforms.uScroll.value = p;
-      subjectMatRef.current.uniforms.uBlur.value = blur;
-      subjectMatRef.current.uniforms.uOpacity.value = opacity;
+      const u = subjectMatRef.current.uniforms;
+      u.uMouse.value.set(mx, my);
+      u.uTime.value = elapsed;
+      u.uScroll.value = p;
+      u.uBlur.value = blur;
+      u.uOpacity.value = opacity;
     }
   });
 
-  const meshSegments = tier.lowEnd || tier.isMobile ? 28 : 64;
+  const meshSegments = tier.lowEnd || tier.isMobile ? 24 : 64;
 
   return (
     <group ref={groupRef}>
-      {/* Layer 0: Inpainted Dark Architectural Studio Corridor */}
-      <mesh ref={bgRef} position={[0, 0, -1.8]} renderOrder={1}>
-        <planeGeometry args={[1, 1, 1, 1]} />
-        <shaderMaterial
-          ref={bgMatRef}
-          vertexShader={BG_VERTEX_SHADER}
-          fragmentShader={BG_FRAGMENT_SHADER}
-          uniforms={bgUniforms}
-          transparent
-          depthWrite={false}
-        />
-      </mesh>
+      {/* Mobile-only static backdrop plane (Desktop reveals full 3D Architectural Gallery behind Majid!) */}
+      {!isGalleryWorld && textures.bgTex && (
+        <mesh ref={bgRef} position={[0, 0, -1.8]} renderOrder={1}>
+          <planeGeometry args={[1, 1, 1, 1]} />
+          <shaderMaterial
+            ref={bgMatRef}
+            vertexShader={BG_VERTEX_SHADER}
+            fragmentShader={BG_FRAGMENT_SHADER}
+            uniforms={bgUniforms}
+            transparent
+            depthWrite={false}
+          />
+        </mesh>
+      )}
 
-      {/* Layer 0.5: Monumental Display Typography Sandwiched Behind Majid */}
-      {!tier.isMobile && titleTextures.top && (
-        <mesh ref={titleTopRef} position={[0, 0.76, -0.85]} renderOrder={4}>
-          <planeGeometry args={[titleWidth, titleWidth * 0.25]} />
+      {/* World-Space Sandwiched Display Typography floating in Atrium behind Majid */}
+      {isGalleryWorld && titleTextures.top && (
+        <mesh ref={titleTopRef} position={[0, 0.82, 1.65]} renderOrder={4}>
+          <planeGeometry args={[7.4, 1.85]} />
           <meshBasicMaterial
             ref={titleTopMatRef}
             map={titleTextures.top}
@@ -402,9 +392,9 @@ export default function DepthPortraitMesh() {
           />
         </mesh>
       )}
-      {!tier.isMobile && titleTextures.bottom && (
-        <mesh ref={titleBottomRef} position={[0, -0.02, -0.82]} renderOrder={5}>
-          <planeGeometry args={[titleWidth * 1.08, titleWidth * 1.08 * 0.25]} />
+      {isGalleryWorld && titleTextures.bottom && (
+        <mesh ref={titleBottomRef} position={[0, -0.02, 1.7]} renderOrder={5}>
+          <planeGeometry args={[8.0, 2.0]} />
           <meshBasicMaterial
             ref={titleBottomMatRef}
             map={titleTextures.bottom}
@@ -414,8 +404,8 @@ export default function DepthPortraitMesh() {
         </mesh>
       )}
 
-      {/* Layer 1: True 3D Depth-Map Foreground Portrait Cutout */}
-      <mesh ref={subjectRef} position={[0, -0.02, 0]} renderOrder={10}>
+      {/* True 3D Depth-Map Foreground Cutout of Majid (reflects live onto obsidian floor!) */}
+      <mesh ref={subjectRef} position={[0, -0.02, isGalleryWorld ? 2.85 : 0]} renderOrder={10}>
         <planeGeometry args={[1, 1, meshSegments, meshSegments]} />
         <shaderMaterial
           ref={subjectMatRef}

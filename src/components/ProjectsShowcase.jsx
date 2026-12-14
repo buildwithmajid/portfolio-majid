@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowUpRight, ExternalLink, Github } from 'lucide-react';
@@ -51,7 +51,7 @@ export default function ProjectsShowcase({
         end: () => `+=${scrollSpan}%`,
         pin: true,
         pinSpacing: true,
-        scrub: 0.35,
+        scrub: true,
         refreshPriority: 4,
         invalidateOnRefresh: true,
         onToggle: (self) => {
@@ -176,59 +176,53 @@ export default function ProjectsShowcase({
           <div className="max-w-[1380px] mx-auto px-10 space-y-5">
             <div className="grid grid-cols-12 gap-8 items-end">
               <div className="col-span-7 min-h-[124px] flex flex-col justify-end">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={currentProject.id}
-                    initial={{ opacity: 0, y: 14 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                    className="space-y-2"
-                  >
-                    <div className="flex items-center gap-3 font-mono-tech text-[11px] tracking-[0.14em] uppercase text-[#939AA4]">
-                      <span className="text-[#D9A464]">{currentProject.index}</span>
-                      <span>/</span>
-                      <span>0{filteredProjects.length}</span>
-                      <span className="h-3 w-px bg-white/15" />
-                      <span>{currentProject.year}</span>
-                      <span className="h-3 w-px bg-white/15" />
-                      <span className="text-[#E8C08B]">{currentProject.badge}</span>
-                    </div>
+                <motion.div
+                  key={currentProject.id}
+                  initial={{ opacity: 0.35, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                  className="space-y-2"
+                >
+                  <div className="flex items-center gap-3 font-mono-tech text-[11px] tracking-[0.14em] uppercase text-[#939AA4]">
+                    <span className="text-[#D9A464]">{currentProject.index}</span>
+                    <span>/</span>
+                    <span>0{filteredProjects.length}</span>
+                    <span className="h-3 w-px bg-white/15" />
+                    <span>{currentProject.year}</span>
+                    <span className="h-3 w-px bg-white/15" />
+                    <span className="text-[#E8C08B]">{currentProject.badge}</span>
+                  </div>
 
-                    <div className="flex items-baseline gap-4">
-                      <h3 className="font-editorial text-3xl xl:text-[2.65rem] leading-none text-[#F2F0EB] font-normal">
-                        {currentProject.title}
-                      </h3>
-                      <span className="text-sm text-[#939AA4]">{currentProject.role}</span>
-                    </div>
+                  <div className="flex items-baseline gap-4">
+                    <h3 className="font-editorial text-3xl xl:text-[2.65rem] leading-none text-[#F2F0EB] font-normal">
+                      {currentProject.title}
+                    </h3>
+                    <span className="text-sm text-[#939AA4]">{currentProject.role}</span>
+                  </div>
 
-                    <p className="text-sm text-[#C6CBD2] max-w-2xl leading-relaxed line-clamp-2">
-                      {currentProject.summary}
-                    </p>
-                  </motion.div>
-                </AnimatePresence>
+                  <p className="text-sm text-[#C6CBD2] max-w-2xl leading-relaxed line-clamp-2">
+                    {currentProject.summary}
+                  </p>
+                </motion.div>
               </div>
 
               <div className="col-span-5 flex flex-col items-end gap-3.5">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={`metrics-${currentProject.id}`}
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                    className="flex flex-wrap justify-end gap-2"
-                  >
-                    {currentProject.metrics.map((metric) => (
-                      <span
-                        key={metric}
-                        className="px-2.5 py-1 rounded-full border border-white/12 bg-white/[0.04] font-mono-tech text-[11px] text-[#E4E1DA]"
-                      >
-                        {metric}
-                      </span>
-                    ))}
-                  </motion.div>
-                </AnimatePresence>
+                <motion.div
+                  key={`metrics-${currentProject.id}`}
+                  initial={{ opacity: 0.35, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                  className="flex flex-wrap justify-end gap-2"
+                >
+                  {currentProject.metrics.map((metric) => (
+                    <span
+                      key={metric}
+                      className="px-2.5 py-1 rounded-full border border-white/12 bg-white/[0.04] font-mono-tech text-[11px] text-[#E4E1DA]"
+                    >
+                      {metric}
+                    </span>
+                  ))}
+                </motion.div>
 
                 <div className="flex items-center gap-2.5">
                   <Magnetic>
