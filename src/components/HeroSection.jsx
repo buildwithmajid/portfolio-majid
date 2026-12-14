@@ -93,7 +93,7 @@ export default function HeroSection({ webglFallback = false }) {
           <img
             src={tier.isMobile ? '/images/hero-subject-mobile.webp' : '/images/hero-subject-2k.webp'}
             alt="Muhammad Abdul Majid editorial studio portrait"
-            className="absolute inset-0 w-full h-full object-cover object-top"
+            className="absolute bottom-0 left-1/2 -translate-x-1/2 h-[94%] w-auto max-w-none object-contain object-bottom"
           />
         </div>
       )}

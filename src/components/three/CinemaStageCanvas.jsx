@@ -17,15 +17,15 @@ function StageController() {
     const t = state.clock.elapsedTime;
     const cam = state.camera;
 
-    // Gentle living studio camera breathing + subtle pointer perspective shift
-    const targetX = Math.sin(t * 0.36) * 0.028 + scrollStore.mouseX * 0.045;
-    const targetY = Math.cos(t * 0.27) * 0.018 + scrollStore.mouseY * 0.03;
+    // Parallel cinema dolly breathing + pointer shift (keeps portrait plane square to lens)
+    const targetX = Math.sin(t * 0.36) * 0.024 + scrollStore.mouseX * 0.11;
+    const targetY = Math.cos(t * 0.27) * 0.015 + scrollStore.mouseY * 0.05;
     const targetZ = 5.0 - scrollStore.heroProgress * 0.28;
 
     cam.position.x = dampValue(cam.position.x, targetX, 5.2, dt);
     cam.position.y = dampValue(cam.position.y, targetY, 5.2, dt);
     cam.position.z = dampValue(cam.position.z, targetZ, 5.2, dt);
-    cam.lookAt(0, 0, 0);
+    cam.lookAt(cam.position.x * 0.85, cam.position.y * 0.85, -1.8);
   });
 
   return null;

@@ -5,42 +5,22 @@ import { dampValue, scrollStore } from '../../lib/scrollStore';
 import { detectDeviceTier } from '../../lib/deviceTier';
 
 const SUBJECT_VERTEX_SHADER = /* glsl */ `
-  uniform sampler2D uDepthMap;
-  uniform vec2 uMouse;
-  uniform float uTime;
-  uniform float uScroll;
-  uniform float uDepthScale;
-
   varying vec2 vUv;
-  varying float vDepth;
 
   void main() {
     vUv = uv;
-    float depth = texture2D(uDepthMap, uv).r;
-    vDepth = depth;
-
-    vec3 pos = position;
-    float breath = sin(uTime * 0.85) * 0.009 * depth;
-    pos.z += depth * uDepthScale + breath;
-    pos.x += uMouse.x * depth * 0.048;
-    pos.y += uMouse.y * depth * 0.032;
-    pos.z += uScroll * depth * 0.14;
-
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `;
 
 const SUBJECT_FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D uTexture;
-  uniform sampler2D uDepthMap;
   uniform vec2 uMouse;
   uniform float uTime;
   uniform float uBlur;
   uniform float uOpacity;
-  uniform float uParallax;
 
   varying vec2 vUv;
-  varying float vDepth;
 
   vec4 sampleBlurred(vec2 uv, float radius) {
     if (radius < 0.0004) {
@@ -49,39 +29,49 @@ const SUBJECT_FRAGMENT_SHADER = /* glsl */ `
     float r1 = radius * 0.45;
     float r2 = radius;
     vec4 acc = texture2D(uTexture, uv) * 0.22;
-    acc += texture2D(uTexture, uv + vec2(r1, 0.0)) * 0.11;
-    acc += texture2D(uTexture, uv + vec2(-r1, 0.0)) * 0.11;
-    acc += texture2D(uTexture, uv + vec2(0.0, r1 * 1.4)) * 0.11;
-    acc += texture2D(uTexture, uv + vec2(0.0, -r1 * 1.4)) * 0.11;
-    acc += texture2D(uTexture, uv + vec2(r2 * 0.72, r2)) * 0.085;
-    acc += texture2D(uTexture, uv + vec2(-r2 * 0.72, r2)) * 0.085;
-    acc += texture2D(uTexture, uv + vec2(r2 * 0.72, -r2)) * 0.085;
-    acc += texture2D(uTexture, uv + vec2(-r2 * 0.72, -r2)) * 0.085;
+    acc += texture2D(uTexture, clamp(uv + vec2(r1, 0.0), 0.001, 0.999)) * 0.11;
+    acc += texture2D(uTexture, clamp(uv + vec2(-r1, 0.0), 0.001, 0.999)) * 0.11;
+    acc += texture2D(uTexture, clamp(uv + vec2(0.0, r1 * 1.4), 0.001, 0.999)) * 0.11;
+    acc += texture2D(uTexture, clamp(uv + vec2(0.0, -r1 * 1.4), 0.001, 0.999)) * 0.11;
+    acc += texture2D(uTexture, clamp(uv + vec2(r2 * 0.72, r2), 0.001, 0.999)) * 0.085;
+    acc += texture2D(uTexture, clamp(uv + vec2(-r2 * 0.72, r2), 0.001, 0.999)) * 0.085;
+    acc += texture2D(uTexture, clamp(uv + vec2(r2 * 0.72, -r2), 0.001, 0.999)) * 0.085;
+    acc += texture2D(uTexture, clamp(uv + vec2(-r2 * 0.72, -r2), 0.001, 0.999)) * 0.085;
     return acc;
   }
 
   void main() {
-    float depth = texture2D(uDepthMap, vUv).r;
-    vec2 parallaxOffset = uMouse * uParallax * (depth - 0.35);
-    vec2 sampleUv = clamp(vUv + parallaxOffset, 0.002, 0.998);
-
-    vec4 tex = sampleBlurred(sampleUv, uBlur * 0.0058);
+    // 100% rigid UV sampling: zero facial warping or glasses distortion
+    vec4 tex = sampleBlurred(vUv, uBlur * 0.0058);
     if (tex.a < 0.02) discard;
 
-    // Subtle warm tungsten edge kiss reacting calmly to pointer movement
-    float dR = texture2D(uDepthMap, clamp(sampleUv + vec2(0.008, 0.0), 0.0, 1.0)).r;
-    float dU = texture2D(uDepthMap, clamp(sampleUv + vec2(0.0, 0.012), 0.0, 1.0)).r;
-    vec2 grad = vec2(depth - dR, depth - dU);
-    float lightWaveX = sin(uTime * 0.5) * 0.22;
-    vec2 warmDir = normalize(vec2(0.75 + lightWaveX + uMouse.x * 0.45, 0.3 + uMouse.y * 0.35));
-    float warmRim = clamp(dot(grad * 9.5, warmDir), 0.0, 1.0);
-    float edgeMask = smoothstep(0.08, 0.65, depth) * (1.0 - smoothstep(0.68, 0.98, depth));
+    // Subtle photographic tungsten rim light derived purely from silhouette alpha contour
+    float aR1 = texture2D(uTexture, clamp(vUv + vec2(0.0022, 0.0), 0.0, 1.0)).a;
+    float aL1 = texture2D(uTexture, clamp(vUv - vec2(0.0022, 0.0), 0.0, 1.0)).a;
+    float aU1 = texture2D(uTexture, clamp(vUv + vec2(0.0, 0.004), 0.0, 1.0)).a;
+    float aD1 = texture2D(uTexture, clamp(vUv - vec2(0.0, 0.004), 0.0, 1.0)).a;
 
-    vec3 tungsten = vec3(0.851, 0.643, 0.392);
-    vec3 color = tex.rgb + tungsten * warmRim * edgeMask * 0.14;
+    float aR2 = texture2D(uTexture, clamp(vUv + vec2(0.0055, 0.0), 0.0, 1.0)).a;
+    float aL2 = texture2D(uTexture, clamp(vUv - vec2(0.0055, 0.0), 0.0, 1.0)).a;
+    float aU2 = texture2D(uTexture, clamp(vUv + vec2(0.0, 0.009), 0.0, 1.0)).a;
+    float aD2 = texture2D(uTexture, clamp(vUv - vec2(0.0, 0.009), 0.0, 1.0)).a;
+
+    vec2 edgeNormal = vec2(
+      (aL1 - aR1) * 0.6 + (aL2 - aR2) * 0.4,
+      (aD1 - aU1) * 0.6 + (aD2 - aU2) * 0.4
+    );
+    float lightWave = sin(uTime * 0.45) * 0.16;
+    vec2 lightDir = normalize(vec2(0.45 + lightWave + uMouse.x * 0.95, 0.32 + uMouse.y * 0.55));
+    float rim = pow(clamp(dot(edgeNormal, lightDir), 0.0, 1.0), 1.45);
+    float edgeMask = smoothstep(0.25, 0.92, tex.a);
+    float luma = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
+
+    vec3 tungsten = vec3(0.88, 0.67, 0.42);
+    float keyGrad = clamp(dot(vUv - vec2(0.5, 0.55), lightDir) * 0.10 + 1.0, 0.96, 1.04);
+    vec3 color = tex.rgb * keyGrad + tungsten * rim * edgeMask * mix(0.07, 0.16, smoothstep(0.05, 0.35, luma));
 
     // Clean bottom hem gradient into dark editorial HUD
-    float bottomFade = smoothstep(0.0, 0.16, vUv.y);
+    float bottomFade = smoothstep(0.0, 0.15, vUv.y);
     color *= mix(0.42, 1.0, bottomFade);
 
     gl_FragColor = vec4(color, tex.a * uOpacity);
@@ -112,9 +102,9 @@ const BG_FRAGMENT_SHADER = /* glsl */ `
     c += texture2D(uTexture, clamp(vUv + vec2(0.0, r * 1.4), 0.001, 0.999)) * 0.16;
     c += texture2D(uTexture, clamp(vUv - vec2(0.0, r * 1.4), 0.001, 0.999)) * 0.16;
 
-    vec2 center = vec2(0.5 + uMouse.x * 0.06, 0.45 + uMouse.y * 0.05);
-    float radial = 1.0 - smoothstep(0.18, 0.85, distance(vUv, center));
-    vec3 color = c.rgb * (0.86 + radial * 0.18);
+    vec2 center = vec2(0.5 + uMouse.x * 0.14, 0.46 + uMouse.y * 0.08);
+    float radial = 1.0 - smoothstep(0.16, 0.84, distance(vUv, center));
+    vec3 color = c.rgb * (0.82 + radial * 0.24);
     float vig = 1.0 - smoothstep(0.32, 0.92, distance(vUv, vec2(0.5, 0.48)));
     color *= mix(0.35, 1.0, vig) * mix(1.0, 0.22, uBlur);
 
@@ -158,6 +148,17 @@ function getCoverScale(camera, viewportAspect, planeZ, imageAspect, overscan = 1
   return [w * overscan, h * overscan];
 }
 
+// Height-anchored fit keeps the portrait cutout properly framed below the navbar
+// across ultrawide laptops (2.1:1), 16:9 desktops, and portrait mobile viewports.
+function getHeightFitScale(camera, planeZ, imageAspect, heightFactor = 0.98) {
+  const dist = Math.abs(camera.position.z - planeZ);
+  const vFov = THREE.MathUtils.degToRad(camera.fov);
+  const visH = 2 * Math.tan(vFov / 2) * dist;
+  const h = visH * heightFactor;
+  const w = h * imageAspect;
+  return [w, h];
+}
+
 export default function DepthPortraitMesh() {
   const { camera, size, gl } = useThree();
   const tier = useMemo(() => detectDeviceTier(), []);
@@ -185,10 +186,7 @@ export default function DepthPortraitMesh() {
     subjectTex.colorSpace = THREE.SRGBColorSpace;
     subjectTex.anisotropy = maxAniso;
 
-    const depthTex = loader.load('/images/hero-depth.webp');
-    depthTex.colorSpace = THREE.NoColorSpace;
-
-    return { bgTex, subjectTex, depthTex };
+    return { bgTex, subjectTex };
   }, [gl, tier.isMobile, tier.lowEnd]);
 
   const titleTexture = useMemo(() => {
@@ -222,7 +220,6 @@ export default function DepthPortraitMesh() {
     return () => {
       textures.bgTex.dispose();
       textures.subjectTex.dispose();
-      textures.depthTex.dispose();
       titleTexture?.dispose();
     };
   }, [textures, titleTexture]);
@@ -230,16 +227,12 @@ export default function DepthPortraitMesh() {
   const subjectUniforms = useMemo(
     () => ({
       uTexture: { value: textures.subjectTex },
-      uDepthMap: { value: textures.depthTex },
       uMouse: { value: new THREE.Vector2(0, 0) },
       uTime: { value: 0 },
-      uScroll: { value: 0 },
-      uDepthScale: { value: tier.lowEnd ? 0.14 : 0.22 },
       uBlur: { value: 0 },
       uOpacity: { value: 1 },
-      uParallax: { value: tier.isTouch ? 0.006 : 0.013 },
     }),
-    [textures, tier.lowEnd, tier.isTouch]
+    [textures]
   );
 
   const bgUniforms = useMemo(
@@ -253,13 +246,16 @@ export default function DepthPortraitMesh() {
   );
 
   const viewportAspect = size.width / Math.max(size.height, 1);
+  const isWideViewport = viewportAspect >= 1.15;
+  const baseSubjectY = isWideViewport ? -0.17 : -0.09;
+
   const bgScale = useMemo(
-    () => getCoverScale(camera, viewportAspect, -1.8, 16 / 9, 1.12),
+    () => getCoverScale(camera, viewportAspect, -1.8, 16 / 9, 1.16),
     [camera, viewportAspect]
   );
   const subjectScale = useMemo(
-    () => getCoverScale(camera, viewportAspect, 0.0, 16 / 9, 1.05),
-    [camera, viewportAspect]
+    () => getHeightFitScale(camera, 0.0, 16 / 9, isWideViewport ? 0.98 : 1.0),
+    [camera, isWideViewport]
   );
 
   const smoothHeroRef = useRef(0);
@@ -284,9 +280,10 @@ export default function DepthPortraitMesh() {
     const opacity = 1 - THREE.MathUtils.smoothstep(p, 0.35, 0.98);
     const textFade = 1 - THREE.MathUtils.smoothstep(p, 0.08, 0.6);
 
+    // Layer 1 (Deepest): Studio backdrop moves opposite cursor
     if (bgRef.current) {
       const bgZoom = 1 + p * 0.06;
-      bgRef.current.position.x = -mx * 0.12;
+      bgRef.current.position.x = -mx * 0.18;
       bgRef.current.position.y = -my * 0.08 + p * 0.12;
       bgRef.current.position.z = -1.8;
       bgRef.current.scale.set(bgScale[0] * bgZoom, bgScale[1] * bgZoom, 1);
@@ -298,10 +295,11 @@ export default function DepthPortraitMesh() {
       bgMatRef.current.uniforms.uMouse.value.set(mx, my);
     }
 
+    // Layer 2 (Mid-depth): Editorial serif watermark behind shoulders
     if (titleRef.current) {
-      titleRef.current.position.x = -mx * 0.08;
-      titleRef.current.position.y = 0.24 - my * 0.04 + p * 0.22;
-      titleRef.current.position.z = -0.82;
+      titleRef.current.position.x = -mx * 0.10;
+      titleRef.current.position.y = 0.14 - my * 0.04 + p * 0.22;
+      titleRef.current.position.z = -0.85;
       const tScale = 1 + p * 0.05;
       titleRef.current.scale.set(tScale, tScale, 1);
     }
@@ -309,13 +307,14 @@ export default function DepthPortraitMesh() {
       titleMatRef.current.opacity = textFade;
     }
 
+    // Layer 3 (Foreground): 100% rigid, zero-warp studio portrait cutout
     if (subjectRef.current) {
       const sZoom = 1 + p * 0.045;
-      subjectRef.current.position.x = mx * 0.065 + Math.sin(elapsed * 0.35) * 0.015;
-      subjectRef.current.position.y = -0.04 + Math.sin(elapsed * 0.65) * 0.01 + p * 0.14;
+      subjectRef.current.position.x = mx * 0.055 + Math.sin(elapsed * 0.35) * 0.012;
+      subjectRef.current.position.y =
+        baseSubjectY + my * 0.018 + Math.sin(elapsed * 0.65) * 0.008 + p * 0.14;
       subjectRef.current.position.z = 0;
-      subjectRef.current.rotation.y = mx * 0.032;
-      subjectRef.current.rotation.x = -my * 0.018;
+      subjectRef.current.rotation.set(0, 0, 0);
       subjectRef.current.scale.set(subjectScale[0] * sZoom, subjectScale[1] * sZoom, 1);
     }
 
@@ -323,13 +322,10 @@ export default function DepthPortraitMesh() {
       const u = subjectMatRef.current.uniforms;
       u.uMouse.value.set(mx, my);
       u.uTime.value = elapsed;
-      u.uScroll.value = p;
       u.uBlur.value = blur;
       u.uOpacity.value = opacity;
     }
   });
-
-  const meshSegments = tier.lowEnd || tier.isMobile ? 24 : 56;
 
   return (
     <group ref={groupRef}>
@@ -348,7 +344,7 @@ export default function DepthPortraitMesh() {
 
       {/* Subtle Editorial Serif Watermark Sandwiched Behind Majid */}
       {isDesktop && titleTexture && (
-        <mesh ref={titleRef} position={[0, 0.24, -0.82]} renderOrder={4}>
+        <mesh ref={titleRef} position={[0, 0.14, -0.85]} renderOrder={4}>
           <planeGeometry args={[5.8, 1.45]} />
           <meshBasicMaterial
             ref={titleMatRef}
@@ -359,9 +355,9 @@ export default function DepthPortraitMesh() {
         </mesh>
       )}
 
-      {/* 2.5D Depth-Mapped 4K Studio Portrait Cutout */}
-      <mesh ref={subjectRef} position={[0, -0.04, 0]} renderOrder={10}>
-        <planeGeometry args={[1, 1, meshSegments, meshSegments]} />
+      {/* Rigid Zero-Warp 4K Studio Portrait Cutout with Dynamic Rim Light */}
+      <mesh ref={subjectRef} position={[0, baseSubjectY, 0]} renderOrder={10}>
+        <planeGeometry args={[1, 1, 1, 1]} />
         <shaderMaterial
           ref={subjectMatRef}
           vertexShader={SUBJECT_VERTEX_SHADER}

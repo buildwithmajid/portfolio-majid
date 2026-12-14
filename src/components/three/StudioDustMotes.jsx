@@ -20,7 +20,7 @@ const DUST_VERTEX_SHADER = /* glsl */ `
     vec3 pos = position;
     float t = uTime * aSpeed + aPhase;
     pos.y += mod(uTime * (0.032 * aSpeed) + aPhase, 3.8) - 1.9;
-    pos.x += sin(t * 0.55) * 0.12 - uMouse.x * 0.08;
+    pos.x += sin(t * 0.55) * 0.12 + uMouse.x * (0.04 + pos.z * 0.09);
     pos.z += cos(t * 0.4) * 0.08;
 
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
