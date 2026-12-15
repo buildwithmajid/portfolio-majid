@@ -699,7 +699,7 @@ export default function AgentSwarmOverlay({ onTourStateChange, tourTriggerId = 0
         revealDom: false,
         showRulersBriefly: true,
       });
-    }, 1360);
+    }, 1520);
 
     return () => window.clearTimeout(timer);
   }, [enqueueElements]);
