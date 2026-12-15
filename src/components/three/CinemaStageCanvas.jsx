@@ -1,5 +1,5 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import ErrorBoundary from '../ErrorBoundary';
 import DepthPortraitMesh from './DepthPortraitMesh';
@@ -7,12 +7,22 @@ import StudioDustMotes from './StudioDustMotes';
 import { dampValue, scrollStore } from '../../lib/scrollStore';
 import { detectDeviceTier } from '../../lib/deviceTier';
 
+const DARK_BG_COLOR = new THREE.Color('#060708');
+const LIGHT_BG_COLOR = new THREE.Color('#EFECE6');
+const WORK_COLOR = new THREE.Color();
+
 function StageController() {
+  const { gl } = useThree();
+
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     scrollStore.mouseX = dampValue(scrollStore.mouseX, scrollStore.targetMouseX, 5.5, dt);
     scrollStore.mouseY = dampValue(scrollStore.mouseY, scrollStore.targetMouseY, 5.5, dt);
     scrollStore.velocity = dampValue(scrollStore.velocity, 0, 6.8, dt);
+    scrollStore.themeMix = dampValue(scrollStore.themeMix, scrollStore.themeTarget, 7.2, dt);
+
+    WORK_COLOR.lerpColors(DARK_BG_COLOR, LIGHT_BG_COLOR, scrollStore.themeMix);
+    gl.setClearColor(WORK_COLOR, 1);
 
     const t = state.clock.elapsedTime;
     const cam = state.camera;
@@ -99,7 +109,7 @@ const CinemaStageCanvas = React.memo(function CinemaStageCanvas({ onWebglFallbac
           }}
           onCreated={({ gl }) => {
             canvasDomRef.current = gl.domElement;
-            gl.setClearColor('#060708', 1);
+            gl.setClearColor(scrollStore.theme === 'light' ? '#EFECE6' : '#060708', 1);
             const handleLost = (evt) => {
               evt.preventDefault();
               scrollStore.webglFailed = true;

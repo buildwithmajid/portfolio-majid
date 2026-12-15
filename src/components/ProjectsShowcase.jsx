@@ -12,6 +12,8 @@ import Magnetic from './Magnetic';
 
 gsap.registerPlugin(ScrollTrigger);
 
+const PROJECT_AGENT_ROLES = ['API', 'AI', '3D', 'UI', 'AI', 'SYS'];
+
 export default function ProjectsShowcase({
   activeFilter,
   onFilterChange,
@@ -31,7 +33,6 @@ export default function ProjectsShowcase({
     if (!outerRef.current) return undefined;
 
     const ctx = gsap.context(() => {
-      // Smooth architectural shutter expand as Selected Works rises cleanly over Hero
       ScrollTrigger.create({
         trigger: outerRef.current,
         start: 'top bottom',
@@ -51,7 +52,6 @@ export default function ProjectsShowcase({
         },
       });
 
-      // Track Act II active chapter cleanly for floating Navbar pill
       ScrollTrigger.create({
         trigger: outerRef.current,
         start: 'top 35%',
@@ -84,16 +84,16 @@ export default function ProjectsShowcase({
     >
       <div
         ref={surfaceRef}
-        className="bg-[#060708] text-[#F2F0EB] pt-24 sm:pt-32 pb-24 sm:pb-32 border-t border-white/10"
+        className="bg-[var(--surface-canvas)] text-[var(--ink-primary)] pt-24 sm:pt-32 pb-24 sm:pb-32 border-t border-[var(--border-hairline)] theme-surface-transition"
       >
         <div className="max-w-[1320px] mx-auto px-5 sm:px-10 space-y-12 sm:space-y-14">
           {/* Editorial Header + Category Filter Pills */}
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div className="space-y-3 max-w-2xl">
-              <h2 className="font-editorial text-4xl sm:text-5xl xl:text-[3.5rem] leading-[1.04] tracking-[-0.02em] text-[#F2F0EB] font-normal">
+            <div data-agent-layer="UI" className="space-y-3 max-w-2xl">
+              <h2 className="font-editorial text-4xl sm:text-5xl xl:text-[3.5rem] leading-[1.04] tracking-[-0.02em] text-[var(--ink-primary)] font-normal">
                 {t.works.heading}
               </h2>
-              <p className="text-sm sm:text-[15px] text-[#939AA4] leading-relaxed">
+              <p className="text-sm sm:text-[15px] text-[var(--ink-muted)] leading-relaxed">
                 {t.works.subtitle}
               </p>
             </div>
@@ -101,6 +101,7 @@ export default function ProjectsShowcase({
             <div
               role="tablist"
               aria-label={t.works.heading}
+              data-agent-layer="SYS"
               className="flex flex-wrap items-center gap-1.5 p-1 rounded-full optical-glass self-start lg:self-auto"
             >
               {t.works.filters.map((filter) => {
@@ -114,8 +115,8 @@ export default function ProjectsShowcase({
                     onClick={() => handleFilterClick(filter.id)}
                     className={`h-8 sm:h-9 px-3.5 sm:px-4 rounded-full text-xs font-medium tracking-[0.03em] transition-colors cursor-pointer ${
                       active
-                        ? 'bg-[#F2F0EB] text-[#060708]'
-                        : 'text-[#939AA4] hover:text-[#F2F0EB]'
+                        ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)]'
+                        : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
                     }`}
                   >
                     {filter.label}
@@ -125,7 +126,7 @@ export default function ProjectsShowcase({
             </div>
           </div>
 
-          {/* Clean 2-Column Editorial Showcase Grid with Smooth Reveal Transitions */}
+          {/* Clean 2-Column Editorial Showcase Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-14">
             {filteredProjects.map((project, idx) => {
               const imgSrc = safeMediaUrl(project.image);
@@ -135,6 +136,7 @@ export default function ProjectsShowcase({
               return (
                 <motion.article
                   key={`${activeFilter}-${project.id}`}
+                  data-agent-layer={PROJECT_AGENT_ROLES[idx % PROJECT_AGENT_ROLES.length]}
                   initial={{ opacity: 0, y: 18 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{
@@ -142,7 +144,7 @@ export default function ProjectsShowcase({
                     delay: Math.min(idx * 0.055, 0.24),
                     ease: [0.22, 1, 0.36, 1],
                   }}
-                  className="group border-t border-white/14 pt-6 flex flex-col gap-5"
+                  className="group border-t border-[var(--border-hairline)] pt-6 flex flex-col gap-5"
                 >
                   <button
                     type="button"
@@ -151,7 +153,7 @@ export default function ProjectsShowcase({
                       playShutterClick();
                       onOpenProject(project.id);
                     }}
-                    className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#0E1115] border border-white/10 text-left cursor-pointer"
+                    className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-[var(--surface-elevated)] border border-[var(--border-hairline)] text-left cursor-pointer shadow-[var(--shadow-editorial)]"
                   >
                     {imgSrc && (
                       <img
@@ -163,27 +165,27 @@ export default function ProjectsShowcase({
                     )}
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#060708]/55 via-transparent to-transparent opacity-70 group-hover:opacity-45 transition-opacity duration-500"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent opacity-60 group-hover:opacity-35 transition-opacity duration-500"
                     />
                   </button>
 
                   <div className="space-y-3 flex-1 flex flex-col justify-between">
                     <div className="space-y-2.5">
-                      <div className="flex items-center justify-between font-mono-tech text-[11px] tracking-[0.12em] uppercase text-[#939AA4]">
+                      <div className="flex items-center justify-between font-mono-tech text-[11px] tracking-[0.12em] uppercase text-[var(--ink-muted)]">
                         <span>
-                          <strong className="text-[#D9A464] font-normal">{project.index}</strong> · {project.year}
+                          <strong className="text-[var(--accent)] font-normal">{project.index}</strong> · {project.year}
                         </span>
-                        <span className="text-[#E8C08B]">{project.badge}</span>
+                        <span className="text-[var(--accent-soft)]">{project.badge}</span>
                       </div>
 
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <h3 className="font-editorial text-2xl sm:text-[2rem] leading-tight text-[#F2F0EB] font-normal">
+                        <h3 className="font-editorial text-2xl sm:text-[2rem] leading-tight text-[var(--ink-primary)] font-normal">
                           {project.title}
                         </h3>
-                        <span className="text-xs text-[#939AA4]">{project.role}</span>
+                        <span className="text-xs text-[var(--ink-muted)]">{project.role}</span>
                       </div>
 
-                      <p className="text-sm text-[#A9B0B9] leading-relaxed">
+                      <p className="text-sm text-[var(--ink-secondary)] leading-relaxed">
                         {project.summary}
                       </p>
 
@@ -191,7 +193,7 @@ export default function ProjectsShowcase({
                         {project.metrics.map((metric) => (
                           <span
                             key={metric}
-                            className="px-2.5 py-0.5 rounded-full border border-white/12 bg-white/[0.03] font-mono-tech text-[11px] text-[#E4E1DA]"
+                            className="px-2.5 py-0.5 rounded-full border border-[var(--border-hairline)] bg-[var(--pill-bg)] font-mono-tech text-[11px] text-[var(--ink-secondary)]"
                           >
                             {metric}
                           </span>
@@ -208,7 +210,7 @@ export default function ProjectsShowcase({
                             playShutterClick();
                             onOpenProject(project.id);
                           }}
-                          className="h-9 sm:h-10 px-4 sm:px-5 rounded-full bg-[#F2F0EB] text-[#060708] hover:bg-[#D9A464] transition-colors text-xs font-semibold tracking-[0.03em] inline-flex items-center gap-1.5 cursor-pointer"
+                          className="h-9 sm:h-10 px-4 sm:px-5 rounded-full bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] hover:bg-[var(--btn-primary-hover-bg)] hover:text-[var(--btn-primary-hover-ink)] transition-colors text-xs font-semibold tracking-[0.03em] inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <span>{t.works.inspectCase}</span>
                           <ArrowUpRight className="w-3.5 h-3.5" />
@@ -222,7 +224,7 @@ export default function ProjectsShowcase({
                           rel="noopener noreferrer"
                           data-cursor="open"
                           onClick={() => playShutterClick()}
-                          className="h-9 sm:h-10 px-4 rounded-full border border-white/18 text-xs font-medium text-[#F2F0EB] hover:border-[#D9A464]/70 hover:text-[#E8C08B] transition-colors inline-flex items-center gap-1.5"
+                          className="h-9 sm:h-10 px-4 rounded-full border border-[var(--border-medium)] text-xs font-medium text-[var(--ink-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors inline-flex items-center gap-1.5"
                         >
                           <span>{t.works.visitLive}</span>
                           <ExternalLink className="w-3.5 h-3.5" />
@@ -237,7 +239,7 @@ export default function ProjectsShowcase({
                           data-cursor="open"
                           onClick={() => playShutterClick()}
                           aria-label={`${project.title} GitHub`}
-                          className="h-9 sm:h-10 w-9 sm:w-10 rounded-full border border-white/16 text-[#F2F0EB] hover:border-[#D9A464]/70 hover:text-[#E8C08B] transition-colors inline-flex items-center justify-center"
+                          className="h-9 sm:h-10 w-9 sm:w-10 rounded-full border border-[var(--border-medium)] text-[var(--ink-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors inline-flex items-center justify-center"
                         >
                           <Github className="w-4 h-4" />
                         </a>

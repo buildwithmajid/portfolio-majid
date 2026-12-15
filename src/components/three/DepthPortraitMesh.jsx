@@ -19,6 +19,7 @@ const SUBJECT_FRAGMENT_SHADER = /* glsl */ `
   uniform float uTime;
   uniform float uBlur;
   uniform float uOpacity;
+  uniform float uTheme;
 
   varying vec2 vUv;
 
@@ -45,7 +46,7 @@ const SUBJECT_FRAGMENT_SHADER = /* glsl */ `
     vec4 tex = sampleBlurred(vUv, uBlur * 0.0058);
     if (tex.a < 0.02) discard;
 
-    // Subtle photographic tungsten rim light derived purely from silhouette alpha contour
+    // Photographic rim contour from silhouette alpha
     float aR1 = texture2D(uTexture, clamp(vUv + vec2(0.0022, 0.0), 0.0, 1.0)).a;
     float aL1 = texture2D(uTexture, clamp(vUv - vec2(0.0022, 0.0), 0.0, 1.0)).a;
     float aU1 = texture2D(uTexture, clamp(vUv + vec2(0.0, 0.004), 0.0, 1.0)).a;
@@ -67,12 +68,20 @@ const SUBJECT_FRAGMENT_SHADER = /* glsl */ `
     float luma = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
 
     vec3 tungsten = vec3(0.88, 0.67, 0.42);
-    float keyGrad = clamp(dot(vUv - vec2(0.5, 0.55), lightDir) * 0.10 + 1.0, 0.96, 1.04);
-    vec3 color = tex.rgb * keyGrad + tungsten * rim * edgeMask * mix(0.07, 0.16, smoothstep(0.05, 0.35, luma));
+    vec3 daylightRim = vec3(0.98, 0.95, 0.89);
+    vec3 rimColor = mix(tungsten, daylightRim, uTheme);
 
-    // Clean bottom hem gradient into dark editorial HUD
-    float bottomFade = smoothstep(0.0, 0.15, vUv.y);
-    color *= mix(0.42, 1.0, bottomFade);
+    float keyGrad = clamp(dot(vUv - vec2(0.5, 0.55), lightDir) * 0.10 + 1.0, 0.96, 1.04);
+    // Gentle daylight fill lift in Light Mode so charcoal jacket and skin stay crisp on bright gallery backdrop
+    vec3 baseRgb = mix(tex.rgb, tex.rgb * 1.06 + vec3(0.015, 0.013, 0.01), uTheme);
+    float rimIntensity = mix(mix(0.07, 0.16, smoothstep(0.05, 0.35, luma)), 0.13, uTheme);
+    vec3 color = baseRgb * keyGrad + rimColor * rim * edgeMask * rimIntensity;
+
+    // Clean bottom hem blend: dark shadow fade in Obsidian mode, crisp jacket + soft bottom mist in Daylight mode
+    float bottomFade = smoothstep(0.0, 0.14, vUv.y);
+    vec3 darkHem = color * mix(0.42, 1.0, bottomFade);
+    vec3 lightHem = mix(vec3(0.935, 0.925, 0.902), color, mix(0.74, 1.0, bottomFade));
+    color = mix(darkHem, lightHem, uTheme);
 
     gl_FragColor = vec4(color, tex.a * uOpacity);
   }
@@ -91,6 +100,7 @@ const BG_FRAGMENT_SHADER = /* glsl */ `
   uniform float uBlur;
   uniform float uOpacity;
   uniform vec2 uMouse;
+  uniform float uTheme;
 
   varying vec2 vUv;
 
@@ -102,17 +112,32 @@ const BG_FRAGMENT_SHADER = /* glsl */ `
     c += texture2D(uTexture, clamp(vUv + vec2(0.0, r * 1.4), 0.001, 0.999)) * 0.16;
     c += texture2D(uTexture, clamp(vUv - vec2(0.0, r * 1.4), 0.001, 0.999)) * 0.16;
 
+    // Dark Mode: Moody Studio Concrete Gallery
     vec2 center = vec2(0.5 + uMouse.x * 0.14, 0.46 + uMouse.y * 0.08);
     float radial = 1.0 - smoothstep(0.16, 0.84, distance(vUv, center));
-    vec3 color = c.rgb * (0.82 + radial * 0.24);
+    vec3 darkColor = c.rgb * (0.82 + radial * 0.24);
     float vig = 1.0 - smoothstep(0.32, 0.92, distance(vUv, vec2(0.5, 0.48)));
-    color *= mix(0.35, 1.0, vig) * mix(1.0, 0.22, uBlur);
+    darkColor *= mix(0.35, 1.0, vig) * mix(1.0, 0.22, uBlur);
 
-    gl_FragColor = vec4(color, uOpacity);
+    // Light Mode: Sunlit Architectural Limestone Atelier (retains real 3D plaster texture & pointer skylight)
+    float plaster = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+    vec3 ivoryBase = vec3(0.935, 0.922, 0.896);
+    vec3 warmPlaster = vec3(0.862, 0.842, 0.806);
+    vec3 lightColor = mix(warmPlaster, ivoryBase, clamp(0.45 + plaster * 1.25, 0.0, 1.0));
+    // Soft sunlit glow from upper-right skylight (where the pull-cord lamp hangs!)
+    vec2 skySpot = vec2(0.68 + uMouse.x * 0.12, 0.72 + uMouse.y * 0.08);
+    float sunGlow = 1.0 - smoothstep(0.08, 0.85, distance(vUv, skySpot));
+    lightColor += vec3(0.055, 0.045, 0.028) * sunGlow;
+    float softEdge = 1.0 - smoothstep(0.45, 1.05, distance(vUv, vec2(0.5, 0.5)));
+    lightColor *= mix(0.93, 1.01, softEdge);
+    lightColor = mix(lightColor, vec3(0.918, 0.906, 0.882), uBlur * 0.55);
+
+    vec3 finalColor = mix(darkColor, lightColor, uTheme);
+    gl_FragColor = vec4(finalColor, uOpacity);
   }
 `;
 
-function createTypographyPlaneTexture(lineText, opacity = 0.16) {
+function createTypographyPlaneTexture(lineText) {
   const canvas = document.createElement('canvas');
   canvas.width = 2048;
   canvas.height = 512;
@@ -120,7 +145,7 @@ function createTypographyPlaneTexture(lineText, opacity = 0.16) {
   if (!ctx) return null;
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = `rgba(242, 240, 235, ${opacity})`;
+  ctx.fillStyle = '#FFFFFF';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = '500 228px "Bodoni Moda", Georgia, serif';
@@ -148,8 +173,6 @@ function getCoverScale(camera, viewportAspect, planeZ, imageAspect, overscan = 1
   return [w * overscan, h * overscan];
 }
 
-// Height-anchored fit keeps the portrait cutout properly framed below the navbar
-// across ultrawide laptops (2.1:1), 16:9 desktops, and portrait mobile viewports.
 function getHeightFitScale(camera, planeZ, imageAspect, heightFactor = 0.98) {
   const dist = Math.abs(camera.position.z - planeZ);
   const vFov = THREE.MathUtils.degToRad(camera.fov);
@@ -158,6 +181,9 @@ function getHeightFitScale(camera, planeZ, imageAspect, heightFactor = 0.98) {
   const w = h * imageAspect;
   return [w, h];
 }
+
+const DARK_WATERMARK_COLOR = new THREE.Color('#F2F0EB');
+const LIGHT_WATERMARK_COLOR = new THREE.Color('#14171C');
 
 export default function DepthPortraitMesh() {
   const { camera, size, gl } = useThree();
@@ -191,7 +217,7 @@ export default function DepthPortraitMesh() {
 
   const titleTexture = useMemo(() => {
     if (!isDesktop || typeof document === 'undefined') return null;
-    return createTypographyPlaneTexture('ABDUL MAJID', 0.16);
+    return createTypographyPlaneTexture('ABDUL MAJID');
   }, [isDesktop]);
 
   useEffect(() => {
@@ -203,7 +229,7 @@ export default function DepthPortraitMesh() {
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = 'rgba(242, 240, 235, 0.16)';
+        ctx.fillStyle = '#FFFFFF';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.font = '500 228px "Bodoni Moda", Georgia, serif';
@@ -231,6 +257,7 @@ export default function DepthPortraitMesh() {
       uTime: { value: 0 },
       uBlur: { value: 0 },
       uOpacity: { value: 1 },
+      uTheme: { value: scrollStore.themeMix || 0 },
     }),
     [textures]
   );
@@ -241,6 +268,7 @@ export default function DepthPortraitMesh() {
       uBlur: { value: 0 },
       uOpacity: { value: 1 },
       uMouse: { value: new THREE.Vector2(0, 0) },
+      uTheme: { value: scrollStore.themeMix || 0 },
     }),
     [textures]
   );
@@ -274,13 +302,12 @@ export default function DepthPortraitMesh() {
     const mx = scrollStore.mouseX;
     const my = scrollStore.mouseY;
     const elapsed = state.clock.elapsedTime;
+    const themeMix = scrollStore.themeMix;
 
-    // Gentle optical lens dissolve as Selected Works rises cleanly over Hero
     const blur = THREE.MathUtils.smoothstep(p, 0.1, 0.9);
     const opacity = 1 - THREE.MathUtils.smoothstep(p, 0.35, 0.98);
     const textFade = 1 - THREE.MathUtils.smoothstep(p, 0.08, 0.6);
 
-    // Layer 1 (Deepest): Studio backdrop moves opposite cursor
     if (bgRef.current) {
       const bgZoom = 1 + p * 0.06;
       bgRef.current.position.x = -mx * 0.18;
@@ -293,9 +320,9 @@ export default function DepthPortraitMesh() {
       bgMatRef.current.uniforms.uBlur.value = blur;
       bgMatRef.current.uniforms.uOpacity.value = opacity;
       bgMatRef.current.uniforms.uMouse.value.set(mx, my);
+      bgMatRef.current.uniforms.uTheme.value = themeMix;
     }
 
-    // Layer 2 (Mid-depth): Editorial serif watermark behind shoulders
     if (titleRef.current) {
       titleRef.current.position.x = -mx * 0.10;
       titleRef.current.position.y = 0.14 - my * 0.04 + p * 0.22;
@@ -304,10 +331,10 @@ export default function DepthPortraitMesh() {
       titleRef.current.scale.set(tScale, tScale, 1);
     }
     if (titleMatRef.current) {
-      titleMatRef.current.opacity = textFade;
+      titleMatRef.current.color.lerpColors(DARK_WATERMARK_COLOR, LIGHT_WATERMARK_COLOR, themeMix);
+      titleMatRef.current.opacity = textFade * THREE.MathUtils.lerp(0.16, 0.095, themeMix);
     }
 
-    // Layer 3 (Foreground): 100% rigid, zero-warp studio portrait cutout
     if (subjectRef.current) {
       const sZoom = 1 + p * 0.045;
       subjectRef.current.position.x = mx * 0.055 + Math.sin(elapsed * 0.35) * 0.012;
@@ -324,12 +351,12 @@ export default function DepthPortraitMesh() {
       u.uTime.value = elapsed;
       u.uBlur.value = blur;
       u.uOpacity.value = opacity;
+      u.uTheme.value = themeMix;
     }
   });
 
   return (
     <group ref={groupRef}>
-      {/* Clean Moody Studio Dark Backdrop */}
       <mesh ref={bgRef} position={[0, 0, -1.8]} renderOrder={1}>
         <planeGeometry args={[1, 1, 1, 1]} />
         <shaderMaterial
@@ -342,20 +369,20 @@ export default function DepthPortraitMesh() {
         />
       </mesh>
 
-      {/* Subtle Editorial Serif Watermark Sandwiched Behind Majid */}
       {isDesktop && titleTexture && (
         <mesh ref={titleRef} position={[0, 0.14, -0.85]} renderOrder={4}>
           <planeGeometry args={[5.8, 1.45]} />
           <meshBasicMaterial
             ref={titleMatRef}
             map={titleTexture}
+            color="#F2F0EB"
+            opacity={0.16}
             transparent
             depthWrite={false}
           />
         </mesh>
       )}
 
-      {/* Rigid Zero-Warp 4K Studio Portrait Cutout with Dynamic Rim Light */}
       <mesh ref={subjectRef} position={[0, baseSubjectY, 0]} renderOrder={10}>
         <planeGeometry args={[1, 1, 1, 1]} />
         <shaderMaterial

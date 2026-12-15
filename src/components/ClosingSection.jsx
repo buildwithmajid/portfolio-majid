@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowUp, Check, Copy, Download, ExternalLink } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { useTheme } from '../context/ThemeContext';
 import { LINKS } from '../data/content';
 import { detectDeviceTier } from '../lib/deviceTier';
 import { safeExternalUrl } from '../lib/safeUrl';
@@ -14,13 +15,13 @@ gsap.registerPlugin(ScrollTrigger);
 
 export default function ClosingSection() {
   const { t } = useLanguage();
+  const { isLight } = useTheme();
   const tier = useMemo(() => detectDeviceTier(), []);
   const outerRef = useRef(null);
   const shutterRef = useRef(null);
   const [copied, setCopied] = useState(false);
   const [videoVisible, setVideoVisible] = useState(false);
 
-  // Lazy-load subtle ambient finale video right before footer scrolls into view
   useEffect(() => {
     if (!tier.canPlayAmbientVideo || !outerRef.current) return undefined;
     const io = new IntersectionObserver(
@@ -115,11 +116,11 @@ export default function ClosingSection() {
     <footer
       id="contact"
       ref={outerRef}
-      className="relative z-30 bg-[#EAE7E1]"
+      className="relative z-30 bg-[var(--surface-stage)] theme-surface-transition"
     >
       <div
         ref={shutterRef}
-        className="relative overflow-hidden bg-[#060708] text-[#F2F0EB] pt-28 sm:pt-36 pb-14 sm:min-h-[92vh] flex flex-col justify-end"
+        className="relative overflow-hidden bg-[var(--surface-canvas)] text-[var(--ink-primary)] pt-28 sm:pt-36 pb-16 sm:min-h-[88vh] flex flex-col justify-end border-t border-[var(--border-hairline)] theme-surface-transition"
       >
         {/* Subtle Slow Ambient Video Layer */}
         {videoVisible && tier.canPlayAmbientVideo && (
@@ -130,38 +131,44 @@ export default function ClosingSection() {
             loop
             playsInline
             preload="metadata"
-            className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-34"
+            className={`pointer-events-none absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${
+              isLight ? 'opacity-10 saturate-50' : 'opacity-34'
+            }`}
           >
             <source src="/media/ambient-finale.mp4" type="video/mp4" />
           </video>
         )}
 
-        {/* Warm Obsidian Editorial Readability Scrim */}
+        {/* Adaptive Editorial Readability Scrim */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_24%_32%,rgba(217,164,100,0.16),transparent_48%),linear-gradient(to_top,#060708_8%,rgba(6,7,8,0.68)_55%,rgba(6,7,8,0.88)_100%)]"
+          className={`pointer-events-none absolute inset-0 transition-opacity duration-500 ${
+            isLight
+              ? 'bg-[radial-gradient(circle_at_24%_32%,rgba(142,103,51,0.12),transparent_48%),linear-gradient(to_top,#EFECE6_8%,rgba(239,236,230,0.78)_55%,rgba(239,236,230,0.94)_100%)]'
+              : 'bg-[radial-gradient(circle_at_24%_32%,rgba(217,164,100,0.16),transparent_48%),linear-gradient(to_top,#060708_8%,rgba(6,7,8,0.68)_55%,rgba(6,7,8,0.88)_100%)]'
+          }`}
         />
 
-        <div className="relative z-10 max-w-[1320px] mx-auto px-5 sm:px-10 space-y-16">
-          <div className="max-w-3xl space-y-6">
-            <h2 className="font-editorial text-4xl sm:text-6xl xl:text-[4.8rem] leading-[1.02] tracking-[-0.025em] text-[#F2F0EB] font-normal">
+        <div className="relative z-10 max-w-[1320px] mx-auto px-5 sm:px-10 space-y-16 w-full">
+          <div data-agent-layer="UI" className="max-w-3xl space-y-6">
+            <h2 className="font-editorial text-4xl sm:text-6xl xl:text-[4.8rem] leading-[1.02] tracking-[-0.025em] text-[var(--ink-primary)] font-normal">
               {t.closing.heading.split(' ').map((word, idx) => (
                 <span key={`${word}-${idx}`} className="inline-block overflow-hidden align-bottom mr-[0.26em] pb-1">
                   <span className="closing-word inline-block">{word}</span>
                 </span>
               ))}
             </h2>
-            <p className="text-sm sm:text-base leading-relaxed text-[#B6BCC4] max-w-xl">
+            <p className="text-sm sm:text-base leading-relaxed text-[var(--ink-secondary)] max-w-xl">
               {t.closing.subtitle}
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div data-agent-layer="API" className="flex flex-wrap items-center gap-3 pt-2">
               <Magnetic>
                 <button
                   type="button"
                   data-cursor="interactive"
                   onClick={handleCopyEmail}
-                  className="h-12 px-6 rounded-full bg-[#F2F0EB] text-[#060708] hover:bg-[#D9A464] transition-colors text-xs sm:text-sm font-semibold tracking-[0.03em] inline-flex items-center gap-2 cursor-pointer"
+                  className="h-12 px-6 rounded-full bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] hover:bg-[var(--btn-primary-hover-bg)] hover:text-[var(--btn-primary-hover-ink)] transition-colors text-xs sm:text-sm font-semibold tracking-[0.03em] inline-flex items-center gap-2 cursor-pointer"
                 >
                   {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                   <span>{copied ? t.closing.copied : t.closing.copyEmail}</span>
@@ -175,7 +182,7 @@ export default function ClosingSection() {
                   rel="noopener noreferrer"
                   data-cursor="open"
                   onClick={() => playShutterClick()}
-                  className="h-12 px-6 rounded-full border border-white/22 bg-[#060708]/55 backdrop-blur-md text-xs sm:text-sm font-medium text-[#F2F0EB] hover:border-[#D9A464] hover:text-[#E8C08B] transition-colors inline-flex items-center gap-2"
+                  className="h-12 px-6 rounded-full border border-[var(--border-medium)] bg-[var(--surface-glass)] backdrop-blur-md text-xs sm:text-sm font-medium text-[var(--ink-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors inline-flex items-center gap-2"
                 >
                   <Download className="w-4 h-4" />
                   <span>{t.closing.downloadCv}</span>
@@ -183,10 +190,13 @@ export default function ClosingSection() {
               </Magnetic>
             </div>
 
-            <p className="font-mono-tech text-xs text-[#939AA4] pt-1">{LINKS.email}</p>
+            <p className="font-mono-tech text-xs text-[var(--ink-muted)] pt-1">{LINKS.email}</p>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 pt-8 border-t border-white/12">
+          <div
+            data-agent-layer="SYS"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 pt-8 border-t border-[var(--border-hairline)]"
+          >
             <div className="flex flex-wrap items-center gap-6">
               {socialLinks.map((item) => (
                 <a
@@ -196,7 +206,7 @@ export default function ClosingSection() {
                   rel="noopener noreferrer"
                   data-cursor="open"
                   onClick={() => playShutterClick()}
-                  className="text-xs sm:text-sm text-[#C6CBD2] hover:text-[#D9A464] transition-colors inline-flex items-center gap-1.5"
+                  className="text-xs sm:text-sm text-[var(--ink-secondary)] hover:text-[var(--accent)] transition-colors inline-flex items-center gap-1.5"
                 >
                   <span>{item.label}</span>
                   <ExternalLink className="w-3.5 h-3.5 opacity-70" />
@@ -205,14 +215,14 @@ export default function ClosingSection() {
             </div>
 
             <div className="flex items-center justify-between sm:justify-end gap-6">
-              <span className="font-mono-tech text-[11px] tracking-[0.08em] text-[#939AA4]">
+              <span className="font-mono-tech text-[11px] tracking-[0.08em] text-[var(--ink-muted)]">
                 {t.closing.footerNote}
               </span>
               <button
                 type="button"
                 onClick={handleBackToTop}
                 aria-label={t.closing.backToTop}
-                className="h-9 px-3.5 rounded-full border border-white/16 text-xs text-[#F2F0EB] hover:border-[#D9A464] hover:text-[#E8C08B] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                className="h-9 px-3.5 rounded-full border border-[var(--border-medium)] text-xs text-[var(--ink-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <span>{t.closing.backToTop}</span>
                 <ArrowUp className="w-3.5 h-3.5" />

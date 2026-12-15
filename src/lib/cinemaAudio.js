@@ -175,3 +175,70 @@ export function playCopyChime() {
     osc.stop(now + idx * 0.055 + 0.26);
   });
 }
+
+// Two-stage brass pull-chain mechanical switch ("tick-clack")
+export function playLampSwitch(turningLightOn = true) {
+  if (!enabled) return;
+  const ctx = getContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const stages = turningLightOn
+    ? [
+        { offset: 0, startFreq: 1320, endFreq: 420, dur: 0.028, gain: 0.055 },
+        { offset: 0.042, startFreq: 980, endFreq: 260, dur: 0.045, gain: 0.068 },
+      ]
+    : [
+        { offset: 0, startFreq: 960, endFreq: 340, dur: 0.028, gain: 0.052 },
+        { offset: 0.042, startFreq: 680, endFreq: 190, dur: 0.048, gain: 0.064 },
+      ];
+
+  stages.forEach((s) => {
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(s.startFreq, now + s.offset);
+    osc.frequency.exponentialRampToValueAtTime(s.endFreq, now + s.offset + s.dur);
+
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(turningLightOn ? 1600 : 1100, now + s.offset);
+    filter.Q.setValueAtTime(1.4, now + s.offset);
+
+    gain.gain.setValueAtTime(0.0001, now + s.offset);
+    gain.gain.linearRampToValueAtTime(s.gain, now + s.offset + 0.003);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + s.offset + s.dur + 0.01);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + s.offset);
+    osc.stop(now + s.offset + s.dur + 0.015);
+  });
+}
+
+// Subtle architectural keyframe tick for Agent Tour layer lock-in
+export function playBlueprintTick(step = 0) {
+  if (!enabled) return;
+  const ctx = getContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  const baseFreq = 620 + (step % 5) * 65;
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(baseFreq, now);
+  osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.62, now + 0.022);
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(0.018, now + 0.002);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.026);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.03);
+}

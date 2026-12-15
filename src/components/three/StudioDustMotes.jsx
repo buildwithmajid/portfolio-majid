@@ -35,14 +35,18 @@ const DUST_VERTEX_SHADER = /* glsl */ `
 `;
 
 const DUST_FRAGMENT_SHADER = /* glsl */ `
+  uniform float uTheme;
   varying float vAlpha;
 
   void main() {
     float d = distance(gl_PointCoord, vec2(0.5));
     if (d > 0.5) discard;
     float soft = pow(1.0 - smoothstep(0.0, 0.5, d), 2.2);
-    vec3 tungsten = vec3(0.9, 0.72, 0.46);
-    gl_FragColor = vec4(tungsten, soft * vAlpha);
+    vec3 darkDust = vec3(0.9, 0.72, 0.46);
+    vec3 lightDust = vec3(0.58, 0.44, 0.24);
+    vec3 tint = mix(darkDust, lightDust, uTheme);
+    float themeOpacity = mix(1.0, 0.36, uTheme);
+    gl_FragColor = vec4(tint, soft * vAlpha * themeOpacity);
   }
 `;
 
@@ -91,6 +95,7 @@ export default function StudioDustMotes() {
       uMouse: { value: new THREE.Vector2(0, 0) },
       uPixelRatio: { value: typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1 },
       uFade: { value: 1 },
+      uTheme: { value: scrollStore.themeMix || 0 },
     }),
     []
   );
@@ -101,6 +106,7 @@ export default function StudioDustMotes() {
     u.uTime.value = state.clock.elapsedTime;
     u.uMouse.value.set(scrollStore.mouseX, scrollStore.mouseY);
     u.uFade.value = 1 - THREE.MathUtils.smoothstep(scrollStore.heroProgress, 0.15, 0.85);
+    u.uTheme.value = scrollStore.themeMix;
   });
 
   return (

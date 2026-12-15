@@ -5,8 +5,11 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
+import { ThemeProvider } from './context/ThemeContext';
 import ErrorBoundary from './components/ErrorBoundary';
 import Navbar from './components/Navbar';
+import PullCordLampSwitch from './components/PullCordLampSwitch';
+import AgentSwarmOverlay from './components/AgentSwarmOverlay';
 import OpeningCurtain from './components/OpeningCurtain';
 import CinemaCursor from './components/CinemaCursor';
 import CinemaStageCanvas from './components/three/CinemaStageCanvas';
@@ -30,6 +33,8 @@ function HomePage() {
   const [activeFilter, setActiveFilter] = useState('all');
   const [activeProjectId, setActiveProjectId] = useState(null);
   const [webglFallback, setWebglFallback] = useState(false);
+  const [tourActive, setTourActive] = useState(false);
+  const [tourTriggerId, setTourTriggerId] = useState(0);
 
   const lenisRef = useRef(null);
 
@@ -75,16 +80,16 @@ function HomePage() {
     };
   }, []);
 
-  // Pause Lenis while Case Study Drawer is open
+  // Pause Lenis while Case Study Drawer or Auto-Scrolling Agent Tour is active
   useEffect(() => {
     const lenis = lenisRef.current;
     if (!lenis) return;
-    if (activeProject) {
+    if (activeProject || tourActive) {
       lenis.stop();
     } else {
       lenis.start();
     }
-  }, [activeProject]);
+  }, [activeProject, tourActive]);
 
   // Sort & refresh ScrollTrigger cleanly after mount, language change, or filter change
   useEffect(() => {
@@ -118,11 +123,19 @@ function HomePage() {
   }, [location.hash]);
 
   return (
-    <div className="min-h-screen bg-[#060708] text-[#F2F0EB] overflow-x-clip">
+    <div className="min-h-screen bg-[var(--surface-canvas)] text-[var(--ink-primary)] overflow-x-clip theme-surface-transition">
       <OpeningCurtain />
       <CinemaCursor />
       <CinemaStageCanvas onWebglFallback={setWebglFallback} />
-      <Navbar />
+      <Navbar
+        onStartAgentTour={() => setTourTriggerId((n) => n + 1)}
+        tourActive={tourActive}
+      />
+      <PullCordLampSwitch />
+      <AgentSwarmOverlay
+        onTourStateChange={setTourActive}
+        tourTriggerId={tourTriggerId}
+      />
       <main className="relative z-10">
         <HeroSection webglFallback={webglFallback} />
         <ProjectsShowcase
@@ -145,16 +158,18 @@ export default function App() {
   return (
     <ErrorBoundary>
       <MotionConfig reducedMotion="never">
-        <LanguageProvider>
-          <BrowserRouter>
-            <Suspense fallback={<div className="min-h-screen bg-[#060708]" />}>
-              <Routes>
-                <Route path="/" element={<HomePage />} />
-                <Route path="*" element={<NotFoundPage />} />
-              </Routes>
-            </Suspense>
-          </BrowserRouter>
-        </LanguageProvider>
+        <ThemeProvider>
+          <LanguageProvider>
+            <BrowserRouter>
+              <Suspense fallback={<div className="min-h-screen bg-[var(--surface-canvas)]" />}>
+                <Routes>
+                  <Route path="/" element={<HomePage />} />
+                  <Route path="*" element={<NotFoundPage />} />
+                </Routes>
+              </Suspense>
+            </BrowserRouter>
+          </LanguageProvider>
+        </ThemeProvider>
       </MotionConfig>
     </ErrorBoundary>
   );

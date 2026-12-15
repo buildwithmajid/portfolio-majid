@@ -55,14 +55,12 @@ export default function CinemaCursor() {
         scrollStore.hoveredProjectIndex >= 0;
 
       const effectiveMode = overWebglCard ? 'view' : hoverMode;
-      const isLight =
-        !scrollStore.isDrawerOpen &&
-        (scrollStore.activeChapter === 3 || scrollStore.activeChapter === 4);
+      const isLight = scrollStore.theme === 'light';
 
       if (dotRef.current) {
         dotRef.current.style.opacity = visible ? '1' : '0';
         dotRef.current.style.transform = `translate3d(${mouseX - 2.5}px, ${mouseY - 2.5}px, 0)`;
-        dotRef.current.style.backgroundColor = isLight ? '#111316' : '#D9A464';
+        dotRef.current.style.backgroundColor = isLight ? '#8E6733' : '#D9A464';
       }
 
       if (ringRef.current && labelRef.current) {
@@ -81,13 +79,21 @@ export default function CinemaCursor() {
         ringRef.current.style.transform = `translate3d(${ringX - size / 2}px, ${ringY - size / 2}px, 0)`;
 
         if (effectiveMode === 'view' || effectiveMode === 'open') {
-          ringRef.current.style.borderColor = 'rgba(217, 164, 100, 0.85)';
-          ringRef.current.style.backgroundColor = 'rgba(6, 7, 8, 0.72)';
+          ringRef.current.style.borderColor = isLight
+            ? 'rgba(142, 103, 51, 0.85)'
+            : 'rgba(217, 164, 100, 0.85)';
+          ringRef.current.style.backgroundColor = isLight
+            ? 'rgba(17, 19, 22, 0.86)'
+            : 'rgba(6, 7, 8, 0.72)';
           labelRef.current.textContent = effectiveMode === 'view' ? 'VIEW' : 'OPEN';
           labelRef.current.style.opacity = '1';
         } else if (effectiveMode === 'interactive') {
-          ringRef.current.style.borderColor = 'rgba(217, 164, 100, 0.72)';
-          ringRef.current.style.backgroundColor = 'rgba(217, 164, 100, 0.08)';
+          ringRef.current.style.borderColor = isLight
+            ? 'rgba(142, 103, 51, 0.78)'
+            : 'rgba(217, 164, 100, 0.72)';
+          ringRef.current.style.backgroundColor = isLight
+            ? 'rgba(142, 103, 51, 0.1)'
+            : 'rgba(217, 164, 100, 0.08)';
           labelRef.current.textContent = '';
           labelRef.current.style.opacity = '0';
         } else {

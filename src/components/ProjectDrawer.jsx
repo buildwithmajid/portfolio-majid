@@ -47,7 +47,7 @@ export default function ProjectDrawer({ project, onClose }) {
           aria-labelledby="drawer-project-title"
           className="fixed inset-0 z-50 flex justify-end"
         >
-          {/* Cinema Darkroom Scrim */}
+          {/* Adaptive Backdrop Scrim */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -57,7 +57,7 @@ export default function ProjectDrawer({ project, onClose }) {
               playShutterClick();
               onClose();
             }}
-            className="absolute inset-0 bg-[#060708]/80 backdrop-blur-md"
+            className="absolute inset-0 bg-[var(--surface-scrim)] backdrop-blur-md"
           />
 
           {/* Sliding Case Study Monograph */}
@@ -67,14 +67,14 @@ export default function ProjectDrawer({ project, onClose }) {
             exit={{ x: '100%' }}
             transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
             data-lenis-prevent
-            className="relative z-10 w-full max-w-2xl h-full bg-[#0C0E11] text-[#F2F0EB] border-l border-white/12 overflow-y-auto shadow-[-24px_0_72px_rgba(0,0,0,0.65)]"
+            className="relative z-10 w-full max-w-2xl h-full bg-[var(--surface-drawer)] text-[var(--ink-primary)] border-l border-[var(--border-hairline)] overflow-y-auto shadow-[var(--shadow-editorial)] theme-surface-transition"
           >
             {/* Sticky Header */}
-            <div className="sticky top-0 z-20 flex items-center justify-between px-6 sm:px-8 h-16 bg-[#0C0E11]/90 backdrop-blur-md border-b border-white/10">
-              <div className="flex items-center gap-3 font-mono-tech text-[11px] tracking-[0.14em] uppercase text-[#939AA4]">
-                <span className="text-[#D9A464]">{project.index}</span>
+            <div className="sticky top-0 z-20 flex items-center justify-between px-6 sm:px-8 h-16 bg-[var(--surface-glass-strong)] backdrop-blur-md border-b border-[var(--border-hairline)]">
+              <div className="flex items-center gap-3 font-mono-tech text-[11px] tracking-[0.14em] uppercase text-[var(--ink-muted)]">
+                <span className="text-[var(--accent)]">{project.index}</span>
                 <span>{project.year}</span>
-                <span className="hidden sm:inline text-[#E8C08B]">· {project.badge}</span>
+                <span className="hidden sm:inline text-[var(--accent-soft)]">· {project.badge}</span>
               </div>
 
               <button
@@ -84,7 +84,7 @@ export default function ProjectDrawer({ project, onClose }) {
                   onClose();
                 }}
                 aria-label={t.works.drawer.close}
-                className="h-9 px-3.5 rounded-full border border-white/16 text-xs text-[#F2F0EB] hover:border-[#D9A464] hover:text-[#E8C08B] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="h-9 px-3.5 rounded-full border border-[var(--border-medium)] text-xs text-[var(--ink-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <span>{t.works.drawer.close}</span>
                 <X className="w-3.5 h-3.5" />
@@ -92,9 +92,8 @@ export default function ProjectDrawer({ project, onClose }) {
             </div>
 
             <div className="px-6 sm:px-8 py-8 space-y-8">
-              {/* Hero Visual Plate */}
               {imgSrc && (
-                <div className="overflow-hidden rounded-lg border border-white/12 bg-[#060708] aspect-[16/10]">
+                <div className="overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] aspect-[16/10]">
                   <img
                     src={imgSrc}
                     alt={`${project.title} preview`}
@@ -103,23 +102,22 @@ export default function ProjectDrawer({ project, onClose }) {
                 </div>
               )}
 
-              {/* Title & Primary Links */}
               <div className="space-y-4">
                 <div>
                   <h2
                     id="drawer-project-title"
-                    className="font-editorial text-4xl sm:text-5xl text-[#F2F0EB] font-normal leading-tight"
+                    className="font-editorial text-4xl sm:text-5xl text-[var(--ink-primary)] font-normal leading-tight"
                   >
                     {project.title}
                   </h2>
-                  <p className="text-sm sm:text-base text-[#939AA4] mt-1">{project.role}</p>
+                  <p className="text-sm sm:text-base text-[var(--ink-muted)] mt-1">{project.role}</p>
                 </div>
 
                 <div className="flex flex-wrap gap-2">
                   {project.metrics.map((metric) => (
                     <span
                       key={metric}
-                      className="px-3 py-1 rounded-full border border-white/14 bg-white/[0.03] font-mono-tech text-[11px] text-[#E8C08B]"
+                      className="px-3 py-1 rounded-full border border-[var(--border-hairline)] bg-[var(--pill-bg)] font-mono-tech text-[11px] text-[var(--accent-soft)]"
                     >
                       {metric}
                     </span>
@@ -133,7 +131,7 @@ export default function ProjectDrawer({ project, onClose }) {
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => playShutterClick()}
-                      className="h-10 px-5 rounded-full bg-[#F2F0EB] text-[#060708] hover:bg-[#D9A464] transition-colors text-xs font-semibold inline-flex items-center gap-2"
+                      className="h-10 px-5 rounded-full bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] hover:bg-[var(--btn-primary-hover-bg)] hover:text-[var(--btn-primary-hover-ink)] transition-colors text-xs font-semibold inline-flex items-center gap-2"
                     >
                       <span>{t.works.drawer.liveBtn}</span>
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -145,7 +143,7 @@ export default function ProjectDrawer({ project, onClose }) {
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => playShutterClick()}
-                      className="h-10 px-5 rounded-full border border-white/20 text-xs font-medium text-[#F2F0EB] hover:border-[#D9A464] hover:text-[#E8C08B] transition-colors inline-flex items-center gap-2"
+                      className="h-10 px-5 rounded-full border border-[var(--border-medium)] text-xs font-medium text-[var(--ink-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors inline-flex items-center gap-2"
                     >
                       <Github className="w-3.5 h-3.5" />
                       <span>{t.works.drawer.repoBtn}</span>
@@ -154,46 +152,45 @@ export default function ProjectDrawer({ project, onClose }) {
                 </div>
               </div>
 
-              {/* Architectural Monograph Sections (clean hairlines, zero nested cards) */}
-              <div className="divide-y divide-white/10 border-t border-white/10">
+              <div className="divide-y divide-[var(--border-hairline)] border-t border-[var(--border-hairline)]">
                 <div className="py-6 space-y-2">
-                  <h3 className="font-mono-tech text-[11px] tracking-[0.14em] uppercase text-[#D9A464]">
+                  <h3 className="font-mono-tech text-[11px] tracking-[0.14em] uppercase text-[var(--accent)]">
                     {t.works.drawer.problem}
                   </h3>
-                  <p className="text-sm sm:text-[15px] leading-relaxed text-[#D0D4DA]">
+                  <p className="text-sm sm:text-[15px] leading-relaxed text-[var(--ink-secondary)]">
                     {project.problem}
                   </p>
                 </div>
 
                 <div className="py-6 space-y-2">
-                  <h3 className="font-mono-tech text-[11px] tracking-[0.14em] uppercase text-[#D9A464]">
+                  <h3 className="font-mono-tech text-[11px] tracking-[0.14em] uppercase text-[var(--accent)]">
                     {t.works.drawer.architecture}
                   </h3>
-                  <p className="text-sm sm:text-[15px] leading-relaxed text-[#D0D4DA]">
+                  <p className="text-sm sm:text-[15px] leading-relaxed text-[var(--ink-secondary)]">
                     {project.architecture}
                   </p>
                 </div>
 
                 <div className="py-6 space-y-2">
-                  <h3 className="font-mono-tech text-[11px] tracking-[0.14em] uppercase text-[#D9A464]">
+                  <h3 className="font-mono-tech text-[11px] tracking-[0.14em] uppercase text-[var(--accent)]">
                     {t.works.drawer.hardestFix}
                   </h3>
-                  <p className="text-sm sm:text-[15px] leading-relaxed text-[#F2F0EB]">
+                  <p className="text-sm sm:text-[15px] leading-relaxed text-[var(--ink-primary)]">
                     {project.hardestFix}
                   </p>
                 </div>
 
                 <div className="py-6 space-y-3">
-                  <h3 className="font-mono-tech text-[11px] tracking-[0.14em] uppercase text-[#D9A464]">
+                  <h3 className="font-mono-tech text-[11px] tracking-[0.14em] uppercase text-[var(--accent)]">
                     {t.works.drawer.outcome}
                   </h3>
                   <ul className="space-y-2.5">
                     {project.outcomes.map((item) => (
                       <li
                         key={item}
-                        className="text-sm sm:text-[15px] leading-relaxed text-[#D0D4DA] flex items-start gap-3"
+                        className="text-sm sm:text-[15px] leading-relaxed text-[var(--ink-secondary)] flex items-start gap-3"
                       >
-                        <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#D9A464]" />
+                        <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]" />
                         <span>{item}</span>
                       </li>
                     ))}
@@ -201,14 +198,14 @@ export default function ProjectDrawer({ project, onClose }) {
                 </div>
 
                 <div className="py-6 space-y-3">
-                  <h3 className="font-mono-tech text-[11px] tracking-[0.14em] uppercase text-[#D9A464]">
+                  <h3 className="font-mono-tech text-[11px] tracking-[0.14em] uppercase text-[var(--accent)]">
                     {t.works.drawer.stack}
                   </h3>
                   <div className="flex flex-wrap gap-2">
                     {project.stack.map((tech) => (
                       <span
                         key={tech}
-                        className="px-3 py-1 rounded-full border border-white/14 font-mono-tech text-[11px] text-[#E4E1DA]"
+                        className="px-3 py-1 rounded-full border border-[var(--border-hairline)] bg-[var(--pill-bg)] font-mono-tech text-[11px] text-[var(--ink-secondary)]"
                       >
                         {tech}
                       </span>

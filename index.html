@@ -8,7 +8,23 @@
       name="description"
       content="Portfolio of Muhammad Abdul Majid, Computer Engineering undergraduate at Diponegoro University building full-stack web applications, interactive 3D interfaces, and applied AI systems."
     />
+    <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#060708" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('adlmajid-theme');
+          var theme = saved === 'light' ? 'light' : 'dark';
+          document.documentElement.dataset.theme = theme;
+          var cs = document.querySelector('meta[name="color-scheme"]');
+          if (cs) cs.setAttribute('content', theme);
+          var tc = document.querySelector('meta[name="theme-color"]');
+          if (tc) tc.setAttribute('content', theme === 'light' ? '#EFECE6' : '#060708');
+        } catch (e) {
+          document.documentElement.dataset.theme = 'dark';
+        }
+      })();
+    </script>
     <link rel="preload" as="image" href="/images/hero-subject-2k.webp" media="(min-width: 1024px)" crossorigin="anonymous" />
     <link rel="preload" as="image" href="/images/hero-bg-2k.webp" media="(min-width: 1024px)" crossorigin="anonymous" />
     <link rel="preload" as="image" href="/images/hero-subject-mobile.webp" media="(max-width: 1023px)" crossorigin="anonymous" />
@@ -35,6 +51,10 @@
         margin: 0;
         background-color: #060708;
         color: #F2F0EB;
+      }
+      html[data-theme="light"], html[data-theme="light"] body {
+        background-color: #EFECE6;
+        color: #111316;
       }
     </style>
     <script type="application/ld+json">

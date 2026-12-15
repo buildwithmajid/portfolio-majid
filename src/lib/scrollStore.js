@@ -21,6 +21,10 @@ export const scrollStore = {
   webglFailed: false,
   isDrawerOpen: false,
   worksPinnedActive: false,
+  theme: 'dark',
+  themeTarget: 0,
+  themeMix: 0,
+  agentTourActive: false,
 };
 
 export function clampReelIndex(index, count) {

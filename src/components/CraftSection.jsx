@@ -10,6 +10,8 @@ import AnimatedMetric from './AnimatedMetric';
 
 gsap.registerPlugin(ScrollTrigger);
 
+const PILLAR_ROLES = ['UI', 'API', 'AI'];
+
 export default function CraftSection({ onOpenProject }) {
   const { t } = useLanguage();
   const tier = useMemo(() => detectDeviceTier(), []);
@@ -21,7 +23,6 @@ export default function CraftSection({ onOpenProject }) {
     if (!outerRef.current) return undefined;
 
     const ctx = gsap.context(() => {
-      // Track transition progress from Act II dark cinema into Act III Limestone
       ScrollTrigger.create({
         trigger: outerRef.current,
         start: 'top bottom',
@@ -46,7 +47,6 @@ export default function CraftSection({ onOpenProject }) {
         },
       });
 
-      // Keep activeChapter = 3 while reading Craft
       ScrollTrigger.create({
         trigger: outerRef.current,
         start: 'top 30%',
@@ -65,7 +65,6 @@ export default function CraftSection({ onOpenProject }) {
         },
       });
 
-      // Subtle architectural parallax on the 4K studio portrait (overscanned so edges never gap)
       if (photoRef.current && !tier.isMobile) {
         gsap.fromTo(
           photoRef.current,
@@ -85,7 +84,6 @@ export default function CraftSection({ onOpenProject }) {
         );
       }
 
-      // Choreographed drawing hairlines & staggered pillar reveals (once)
       gsap.utils.toArray('.craft-rule', outerRef.current).forEach((rule) => {
         gsap.fromTo(
           rule,
@@ -130,17 +128,21 @@ export default function CraftSection({ onOpenProject }) {
     : '/images/studio-craft-2k.webp';
 
   return (
-    <section id="craft" ref={outerRef} className="relative z-30 bg-[#060708]">
+    <section
+      id="craft"
+      ref={outerRef}
+      className="relative z-30 bg-[var(--surface-canvas)] theme-surface-transition"
+    >
       <div
         ref={surfaceRef}
-        className="limestone-surface text-[#111316] pt-28 sm:pt-32 pb-20 sm:pb-28"
+        className="atelier-stage-surface text-[var(--ink-primary)] pt-28 sm:pt-32 pb-20 sm:pb-28 border-t border-[var(--border-hairline)] theme-surface-transition"
       >
         <div className="max-w-[1320px] mx-auto px-5 sm:px-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
-            {/* Left Pinned Editorial Column: 4K Studio Portrait + Metric Ledger */}
+            {/* Left Pinned Editorial Column: Studio Portrait + Metric Ledger */}
             <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-8">
-              <figure className="space-y-3">
-                <div className="overflow-hidden rounded-xl bg-[#D9D5CC] aspect-[3/4] shadow-[0_24px_60px_rgba(17,19,22,0.12)]">
+              <figure data-agent-layer="3D" className="space-y-3">
+                <div className="overflow-hidden rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] aspect-[3/4] shadow-[var(--shadow-editorial)]">
                   <img
                     ref={photoRef}
                     src={portraitSrc}
@@ -149,21 +151,20 @@ export default function CraftSection({ onOpenProject }) {
                     className="w-full h-full object-cover object-center will-change-transform"
                   />
                 </div>
-                <figcaption className="flex items-center justify-between font-mono-tech text-[11px] tracking-[0.1em] uppercase text-[#4C535C]">
+                <figcaption className="flex items-center justify-between font-mono-tech text-[11px] tracking-[0.1em] uppercase text-[var(--ink-muted)]">
                   <span>{t.craft.portraitCaption}</span>
                   <span>3.80 GPA · UNDIP</span>
                 </figcaption>
               </figure>
 
-              {/* Architectural Telemetry Ledger with smooth count-up */}
-              <div className="craft-rule h-px w-full bg-[#111316]/16" />
-              <dl className="grid grid-cols-2 gap-x-6 gap-y-5 pt-2">
+              <div className="craft-rule h-px w-full bg-[var(--border-hairline)]" />
+              <dl data-agent-layer="DB" className="grid grid-cols-2 gap-x-6 gap-y-5 pt-2">
                 {t.filmstrip.map((item) => (
                   <div key={item.label} className="space-y-0.5">
-                    <dd className="font-editorial text-2xl sm:text-[1.7rem] leading-none text-[#111316]">
+                    <dd className="font-editorial text-2xl sm:text-[1.7rem] leading-none text-[var(--ink-primary)]">
                       <AnimatedMetric value={item.metric} />
                     </dd>
-                    <dt className="text-[11px] leading-snug text-[#4C535C] pt-1">
+                    <dt className="text-[11px] leading-snug text-[var(--ink-muted)] pt-1">
                       {item.label}
                     </dt>
                   </div>
@@ -173,34 +174,38 @@ export default function CraftSection({ onOpenProject }) {
 
             {/* Right Editorial Monograph Column */}
             <div className="lg:col-span-7 space-y-12">
-              <div className="space-y-5">
-                <h2 className="font-editorial text-4xl sm:text-5xl xl:text-[3.75rem] leading-[1.02] tracking-[-0.02em] text-[#111316] font-normal">
+              <div data-agent-layer="UI" className="space-y-5">
+                <h2 className="font-editorial text-4xl sm:text-5xl xl:text-[3.75rem] leading-[1.02] tracking-[-0.02em] text-[var(--ink-primary)] font-normal">
                   {t.craft.heading}
                 </h2>
-                <p className="font-editorial text-xl sm:text-2xl leading-snug text-[#1E2227] max-w-2xl">
+                <p className="font-editorial text-xl sm:text-2xl leading-snug text-[var(--ink-primary)] opacity-90 max-w-2xl">
                   {t.craft.lead}
                 </p>
-                <p className="text-sm sm:text-[15px] leading-relaxed text-[#4C535C] max-w-2xl">
+                <p className="text-sm sm:text-[15px] leading-relaxed text-[var(--ink-muted)] max-w-2xl">
                   {t.craft.bio}
                 </p>
               </div>
 
-              {/* Three Hairline-Separated Engineering Pillars (animated drawing rules) */}
+              {/* Three Hairline-Separated Engineering Pillars */}
               <div>
-                {t.craft.pillars.map((pillar) => (
-                  <article key={pillar.number} className="craft-reveal">
-                    <div className="craft-rule h-px w-full bg-[#111316]/15" />
+                {t.craft.pillars.map((pillar, idx) => (
+                  <article
+                    key={pillar.number}
+                    data-agent-layer={PILLAR_ROLES[idx % PILLAR_ROLES.length]}
+                    className="craft-reveal"
+                  >
+                    <div className="craft-rule h-px w-full bg-[var(--border-hairline)]" />
                     <div className="py-8 sm:py-10 space-y-4">
                       <div className="flex items-baseline gap-4">
-                        <span className="font-mono-tech text-xs tracking-[0.14em] text-[#8E6733]">
+                        <span className="font-mono-tech text-xs tracking-[0.14em] text-[var(--accent)]">
                           {pillar.number}
                         </span>
-                        <h3 className="font-editorial text-2xl sm:text-3xl text-[#111316] font-normal">
+                        <h3 className="font-editorial text-2xl sm:text-3xl text-[var(--ink-primary)] font-normal">
                           {pillar.title}
                         </h3>
                       </div>
 
-                      <p className="text-sm sm:text-[15px] leading-relaxed text-[#3B4148] max-w-2xl pl-0 sm:pl-9">
+                      <p className="text-sm sm:text-[15px] leading-relaxed text-[var(--ink-secondary)] max-w-2xl pl-0 sm:pl-9">
                         {pillar.description}
                       </p>
 
@@ -208,7 +213,7 @@ export default function CraftSection({ onOpenProject }) {
                         {pillar.tools.map((tool) => (
                           <span
                             key={tool}
-                            className="px-2.5 py-1 rounded-full border border-[#111316]/14 text-[11px] font-mono-tech text-[#2A2F36]"
+                            className="px-2.5 py-1 rounded-full border border-[var(--border-hairline)] bg-[var(--pill-bg)] text-[11px] font-mono-tech text-[var(--ink-secondary)]"
                           >
                             {tool}
                           </span>
@@ -223,10 +228,10 @@ export default function CraftSection({ onOpenProject }) {
                             playShutterClick();
                             onOpenProject(pillar.proofId);
                           }}
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-[0.04em] text-[#111316] hover:text-[#8E6733] transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-[0.04em] text-[var(--ink-primary)] hover:text-[var(--accent)] transition-colors cursor-pointer"
                         >
-                          <span className="text-[#4C535C] font-normal">{t.craft.ctaPrefix}</span>
-                          <span className="underline decoration-[#111316]/30 hover:decoration-[#8E6733]">
+                          <span className="text-[var(--ink-muted)] font-normal">{t.craft.ctaPrefix}</span>
+                          <span className="underline decoration-[var(--border-strong)] hover:decoration-[var(--accent)]">
                             {pillar.proofLabel}
                           </span>
                           <ArrowUpRight className="w-3.5 h-3.5" />
@@ -235,7 +240,7 @@ export default function CraftSection({ onOpenProject }) {
                     </div>
                   </article>
                 ))}
-                <div className="craft-rule h-px w-full bg-[#111316]/15" />
+                <div className="craft-rule h-px w-full bg-[var(--border-hairline)]" />
               </div>
             </div>
           </div>

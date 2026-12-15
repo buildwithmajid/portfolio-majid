@@ -9,33 +9,34 @@ import { scrollStore } from '../lib/scrollStore';
 
 gsap.registerPlugin(ScrollTrigger);
 
-function LedgerGroup({ title, items }) {
+function LedgerGroup({ title, items, roleTag = 'SYS' }) {
   return (
     <div className="pt-10 pb-12">
-      <div className="journey-rule h-px w-full bg-[#111316]/15 mb-10" />
+      <div className="journey-rule h-px w-full bg-[var(--border-hairline)] mb-10" />
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12">
         <div className="lg:col-span-4">
-          <h3 className="font-mono-tech text-xs tracking-[0.16em] uppercase text-[#4C535C] lg:sticky lg:top-24">
+          <h3 className="font-mono-tech text-xs tracking-[0.16em] uppercase text-[var(--ink-muted)] lg:sticky lg:top-24">
             {title}
           </h3>
         </div>
 
-        <div className="lg:col-span-8 divide-y divide-[#111316]/12">
+        <div className="lg:col-span-8 divide-y divide-[var(--border-hairline)]">
           {items.map((item) => (
             <article
               key={`${item.period}-${item.title}`}
+              data-agent-layer={roleTag}
               className="journey-row py-6 first:pt-0 last:pb-0 space-y-2"
             >
               <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
-                <h4 className="font-editorial text-2xl sm:text-[1.7rem] leading-snug text-[#111316] font-normal">
+                <h4 className="font-editorial text-2xl sm:text-[1.7rem] leading-snug text-[var(--ink-primary)] font-normal">
                   {item.title}
                 </h4>
-                <span className="font-mono-tech text-[11px] tracking-[0.12em] uppercase text-[#8E6733] shrink-0">
+                <span className="font-mono-tech text-[11px] tracking-[0.12em] uppercase text-[var(--accent)] shrink-0">
                   {item.period}
                 </span>
               </div>
-              <p className="text-sm font-medium text-[#2A2F36]">{item.subtitle}</p>
-              <p className="text-sm leading-relaxed text-[#4C535C] max-w-2xl">{item.detail}</p>
+              <p className="text-sm font-medium text-[var(--ink-secondary)]">{item.subtitle}</p>
+              <p className="text-sm leading-relaxed text-[var(--ink-muted)] max-w-2xl">{item.detail}</p>
             </article>
           ))}
         </div>
@@ -108,33 +109,33 @@ export default function JourneySection() {
     <section
       id="journey"
       ref={sectionRef}
-      className="relative z-30 limestone-surface text-[#111316] pt-28 sm:pt-32 pb-20 sm:pb-28 border-t border-[#111316]/12"
+      className="relative z-30 atelier-stage-surface text-[var(--ink-primary)] pt-28 sm:pt-32 pb-20 sm:pb-28 border-t border-[var(--border-hairline)] theme-surface-transition"
     >
       <div className="max-w-[1320px] mx-auto px-5 sm:px-10">
-        <div className="max-w-2xl space-y-4 pb-12">
-          <h2 className="font-editorial text-4xl sm:text-5xl xl:text-[3.5rem] leading-[1.04] text-[#111316] font-normal">
+        <div data-agent-layer="UI" className="max-w-2xl space-y-4 pb-12">
+          <h2 className="font-editorial text-4xl sm:text-5xl xl:text-[3.5rem] leading-[1.04] text-[var(--ink-primary)] font-normal">
             {t.journey.heading}
           </h2>
-          <p className="text-sm sm:text-[15px] leading-relaxed text-[#4C535C]">
+          <p className="text-sm sm:text-[15px] leading-relaxed text-[var(--ink-muted)]">
             {t.journey.subtitle}
           </p>
         </div>
 
-        <LedgerGroup title={t.journey.groups.education} items={t.journey.education} />
-        <LedgerGroup title={t.journey.groups.experience} items={t.journey.experience} />
-        <LedgerGroup title={t.journey.groups.organizations} items={t.journey.organizations} />
+        <LedgerGroup title={t.journey.groups.education} items={t.journey.education} roleTag="SYS" />
+        <LedgerGroup title={t.journey.groups.experience} items={t.journey.experience} roleTag="API" />
+        <LedgerGroup title={t.journey.groups.organizations} items={t.journey.organizations} roleTag="UI" />
 
         {/* Verified Cisco Certifications Ledger */}
         <div className="pt-10">
-          <div className="journey-rule h-px w-full bg-[#111316]/15 mb-10" />
+          <div className="journey-rule h-px w-full bg-[var(--border-hairline)] mb-10" />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12">
             <div className="lg:col-span-4">
-              <h3 className="font-mono-tech text-xs tracking-[0.16em] uppercase text-[#4C535C]">
+              <h3 className="font-mono-tech text-xs tracking-[0.16em] uppercase text-[var(--ink-muted)]">
                 {t.journey.groups.certifications}
               </h3>
             </div>
 
-            <div className="lg:col-span-8 divide-y divide-[#111316]/12">
+            <div data-agent-layer="DB" className="lg:col-span-8 divide-y divide-[var(--border-hairline)]">
               {t.journey.certifications.map((cert) => {
                 const verifyHref = safeExternalUrl(cert.url);
                 return (
@@ -143,14 +144,14 @@ export default function JourneySection() {
                     className="journey-row py-5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div className="flex items-start gap-3.5">
-                      <span className="mt-0.5 h-8 w-8 rounded-full border border-[#111316]/18 inline-flex items-center justify-center shrink-0 text-[#8E6733]">
+                      <span className="mt-0.5 h-8 w-8 rounded-full border border-[var(--border-medium)] inline-flex items-center justify-center shrink-0 text-[var(--accent)]">
                         <Award className="w-4 h-4" />
                       </span>
                       <div>
-                        <h4 className="font-editorial text-xl sm:text-2xl text-[#111316] font-normal">
+                        <h4 className="font-editorial text-xl sm:text-2xl text-[var(--ink-primary)] font-normal">
                           {cert.title}
                         </h4>
-                        <p className="font-mono-tech text-[11px] tracking-[0.08em] uppercase text-[#4C535C] mt-0.5">
+                        <p className="font-mono-tech text-[11px] tracking-[0.08em] uppercase text-[var(--ink-muted)] mt-0.5">
                           {cert.issuer} · {cert.date}
                         </p>
                       </div>
@@ -162,7 +163,7 @@ export default function JourneySection() {
                       rel="noopener noreferrer"
                       data-cursor="open"
                       onClick={() => playShutterClick()}
-                      className="h-9 px-4 rounded-full border border-[#111316]/20 text-xs font-medium text-[#111316] hover:bg-[#111316] hover:text-[#EAE7E1] transition-colors inline-flex items-center gap-1.5 self-start sm:self-center shrink-0"
+                      className="h-9 px-4 rounded-full border border-[var(--border-medium)] text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--btn-primary-bg)] hover:text-[var(--btn-primary-ink)] transition-colors inline-flex items-center gap-1.5 self-start sm:self-center shrink-0"
                     >
                       <span>{t.journey.verifyCredly}</span>
                       <ExternalLink className="w-3.5 h-3.5" />

@@ -4,6 +4,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowDownRight, Download } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { useTheme } from '../context/ThemeContext';
 import { LINKS } from '../data/content';
 import { detectDeviceTier } from '../lib/deviceTier';
 import { playShutterClick } from '../lib/cinemaAudio';
@@ -14,6 +15,7 @@ gsap.registerPlugin(ScrollTrigger);
 
 export default function HeroSection({ webglFallback = false }) {
   const { t } = useLanguage();
+  const { isLight } = useTheme();
   const tier = useMemo(() => detectDeviceTier(), []);
   const sectionRef = useRef(null);
   const hudRef = useRef(null);
@@ -77,16 +79,24 @@ export default function HeroSection({ webglFallback = false }) {
       ref={sectionRef}
       className="relative h-svh min-h-[620px] w-full overflow-hidden flex flex-col justify-end"
     >
-      {/* Clean static 2-layer editorial fallback if WebGL is unavailable or reduced-motion */}
+      {/* Clean static 2-layer editorial fallback if WebGL is unavailable */}
       {showStaticPortrait && (
         <div className="absolute inset-0 z-0 pointer-events-none select-none overflow-hidden">
-          <img
-            src={tier.isMobile ? '/images/hero-bg-mobile.webp' : '/images/hero-bg-2k.webp'}
-            alt=""
-            className="absolute inset-0 w-full h-full object-cover opacity-85"
-          />
+          {isLight ? (
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_68%_24%,#FAF7F1_0%,#EFECE6_52%,#E3DED4_100%)]" />
+          ) : (
+            <img
+              src={tier.isMobile ? '/images/hero-bg-mobile.webp' : '/images/hero-bg-2k.webp'}
+              alt=""
+              className="absolute inset-0 w-full h-full object-cover opacity-85"
+            />
+          )}
           <div className="hidden lg:flex absolute inset-0 items-center justify-center pointer-events-none">
-            <span className="font-editorial text-[9.5vw] leading-none tracking-[0.04em] text-[#F2F0EB]/20 whitespace-nowrap select-none -translate-y-8">
+            <span
+              className={`font-editorial text-[9.5vw] leading-none tracking-[0.04em] whitespace-nowrap select-none -translate-y-8 ${
+                isLight ? 'text-[#111316]/10' : 'text-[#F2F0EB]/20'
+              }`}
+            >
               ABDUL MAJID
             </span>
           </div>
@@ -98,10 +108,14 @@ export default function HeroSection({ webglFallback = false }) {
         </div>
       )}
 
-      {/* Subtle Cinema Vignette & Bottom Readability Scrim (keeps face & shoulders completely open) */}
+      {/* Subtle Cinema / Daylight Bottom Readability Scrim (stronger lower veil on mobile where text crosses torso) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#060708] via-[#060708]/35 to-[#060708]/25"
+        className={`pointer-events-none absolute inset-0 z-10 transition-opacity duration-500 ${
+          isLight
+            ? 'bg-gradient-to-t from-[#EFECE6] via-[#EFECE6]/86 lg:via-[#EFECE6]/22 to-transparent'
+            : 'bg-gradient-to-t from-[#060708] via-[#060708]/58 lg:via-[#060708]/36 to-[#060708]/20'
+        }`}
       />
 
       {/* Perimeter Editorial HUD */}
@@ -110,25 +124,29 @@ export default function HeroSection({ webglFallback = false }) {
         className="relative z-20 w-full max-w-[1380px] mx-auto px-5 sm:px-10 pb-8 sm:pb-12 will-change-transform"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-end">
-          {/* Left: Semantic Name & Role (masked cinema entrance, no eyebrow above heading) */}
+          {/* Left: Semantic Name & Role */}
           <div className="lg:col-span-7 space-y-4">
-            <h1 className="font-editorial text-4xl sm:text-6xl xl:text-[4.65rem] leading-[0.98] tracking-[-0.025em] text-[#F2F0EB] font-normal">
+            <h1
+              data-agent-layer="UI"
+              data-agent-section="hero"
+              className="font-editorial text-4xl sm:text-6xl xl:text-[4.65rem] leading-[0.98] tracking-[-0.025em] text-[var(--ink-primary)] font-normal inline-block"
+            >
               <span className="block overflow-hidden pb-1">
                 <motion.span
                   className="inline-block"
                   initial={{ y: '100%', opacity: 0 }}
                   animate={{ y: '0%', opacity: 1 }}
-                  transition={{ duration: 0.78, delay: 0.42, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: 0.72, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
                 >
                   {t.hero.nameLine1}
                 </motion.span>
               </span>
               <span className="block overflow-hidden pb-1">
                 <motion.span
-                  className="inline-block italic text-[#F2F0EB]/92"
+                  className="inline-block italic opacity-92"
                   initial={{ y: '100%', opacity: 0 }}
                   animate={{ y: '0%', opacity: 1 }}
-                  transition={{ duration: 0.78, delay: 0.54, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: 0.72, delay: 0.4, ease: [0.22, 1, 0.36, 1] }}
                 >
                   {t.hero.nameLine2}
                 </motion.span>
@@ -136,10 +154,12 @@ export default function HeroSection({ webglFallback = false }) {
             </h1>
 
             <motion.p
+              data-agent-layer="AI"
+              data-agent-section="hero"
               initial={{ y: 18, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              transition={{ duration: 0.72, delay: 0.68, ease: [0.22, 1, 0.36, 1] }}
-              className="max-w-xl text-sm sm:text-[15px] leading-relaxed text-[#C6CBD2]"
+              transition={{ duration: 0.68, delay: 0.52, ease: [0.22, 1, 0.36, 1] }}
+              className="max-w-xl text-sm sm:text-[15px] leading-relaxed text-[var(--ink-secondary)]"
             >
               {t.hero.role}
             </motion.p>
@@ -149,37 +169,49 @@ export default function HeroSection({ webglFallback = false }) {
           <motion.div
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.75, delay: 0.72, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.7, delay: 0.55, ease: [0.22, 1, 0.36, 1] }}
             className="lg:col-span-5 flex flex-col lg:items-end gap-4"
           >
-            <div className="inline-flex items-center gap-2 text-[11px] font-mono-tech tracking-[0.12em] uppercase text-[#E8C08B]">
+            <div
+              data-agent-layer="SYS"
+              data-agent-section="hero"
+              className="inline-flex items-center gap-2 text-[11px] font-mono-tech tracking-[0.12em] uppercase text-[var(--accent-soft)]"
+            >
               <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#D9A464] opacity-45" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#D9A464]" />
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--accent)] opacity-45" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--accent)]" />
               </span>
               <span>{t.hero.availability}</span>
             </div>
 
-            <dl className="grid grid-cols-3 gap-4 sm:gap-6 w-full lg:w-auto border-t border-white/12 pt-4">
+            <dl
+              data-agent-layer="3D"
+              data-agent-section="hero"
+              className="grid grid-cols-3 gap-4 sm:gap-6 w-full lg:w-auto border-t border-[var(--border-hairline)] pt-4"
+            >
               {t.hero.proofItems.map((item) => (
                 <div key={item.label} className="space-y-0.5">
-                  <dt className="font-mono-tech text-[10px] tracking-[0.12em] uppercase text-[#939AA4]">
+                  <dt className="font-mono-tech text-[10px] tracking-[0.12em] uppercase text-[var(--ink-muted)]">
                     {item.label}
                   </dt>
-                  <dd className="font-editorial text-lg sm:text-xl text-[#F2F0EB]">
+                  <dd className="font-editorial text-lg sm:text-xl text-[var(--ink-primary)]">
                     {item.value}
                   </dd>
                 </div>
               ))}
             </dl>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div
+              data-agent-layer="API"
+              data-agent-section="hero"
+              className="flex flex-wrap items-center gap-3"
+            >
               <Magnetic>
                 <a
                   href="#works"
                   data-cursor="interactive"
                   onClick={() => playShutterClick()}
-                  className="h-11 px-6 rounded-full bg-[#F2F0EB] text-[#060708] hover:bg-[#D9A464] transition-colors text-xs sm:text-sm font-semibold tracking-[0.03em] inline-flex items-center gap-2"
+                  className="h-11 px-6 rounded-full bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] hover:bg-[var(--btn-primary-hover-bg)] hover:text-[var(--btn-primary-hover-ink)] transition-colors text-xs sm:text-sm font-semibold tracking-[0.03em] inline-flex items-center gap-2"
                 >
                   <span>{t.hero.ctaPrimary}</span>
                   <ArrowDownRight className="w-4 h-4" />
@@ -192,7 +224,7 @@ export default function HeroSection({ webglFallback = false }) {
                   rel="noopener noreferrer"
                   data-cursor="open"
                   onClick={() => playShutterClick()}
-                  className="h-11 px-5 rounded-full border border-white/20 bg-[#060708]/55 backdrop-blur-md text-[#F2F0EB] hover:border-[#D9A464]/70 hover:text-[#E8C08B] transition-colors text-xs sm:text-sm font-medium inline-flex items-center gap-2"
+                  className="h-11 px-5 rounded-full border border-[var(--border-medium)] bg-[var(--surface-glass)] backdrop-blur-md text-[var(--ink-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors text-xs sm:text-sm font-medium inline-flex items-center gap-2"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>{t.hero.ctaSecondary}</span>
@@ -209,14 +241,14 @@ export default function HeroSection({ webglFallback = false }) {
         aria-hidden="true"
         className="hidden lg:flex pointer-events-none absolute right-8 top-1/2 -translate-y-1/2 z-20 flex-col items-center gap-3"
       >
-        <span className="font-mono-tech text-[10px] tracking-[0.22em] uppercase text-[#939AA4] [writing-mode:vertical-rl]">
+        <span className="font-mono-tech text-[10px] tracking-[0.22em] uppercase text-[var(--ink-muted)] [writing-mode:vertical-rl]">
           SCROLL
         </span>
-        <span className="relative w-px h-16 bg-white/15 overflow-hidden">
+        <span className="relative w-px h-16 bg-[var(--border-medium)] overflow-hidden">
           <motion.span
             animate={{ y: ['-100%', '200%'] }}
             transition={{ duration: 2.1, repeat: Infinity, ease: 'easeInOut' }}
-            className="absolute inset-x-0 top-0 h-7 bg-gradient-to-b from-transparent via-[#D9A464] to-transparent"
+            className="absolute inset-x-0 top-0 h-7 bg-gradient-to-b from-transparent via-[var(--accent)] to-transparent"
           />
         </span>
       </div>

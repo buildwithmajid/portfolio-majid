@@ -25,28 +25,31 @@ export default function BehindTheBuildDeck({ onOpenProject }) {
   };
 
   return (
-    <section className="relative z-30 bg-[#DFDBD2] text-[#111316] py-20 sm:py-28 border-t border-[#111316]/12">
+    <section
+      id="behind-build"
+      className="relative z-30 bg-[var(--surface-subtle)] text-[var(--ink-primary)] py-20 sm:py-28 border-t border-[var(--border-hairline)] theme-surface-transition"
+    >
       <div className="max-w-[1320px] mx-auto px-5 sm:px-10 space-y-12">
         {/* Top Editorial Row */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-          <div className="space-y-3 max-w-2xl">
-            <h2 className="font-editorial text-4xl sm:text-5xl text-[#111316] font-normal leading-tight">
+          <div data-agent-layer="AI" className="space-y-3 max-w-2xl">
+            <h2 className="font-editorial text-4xl sm:text-5xl text-[var(--ink-primary)] font-normal leading-tight">
               {t.behindBuild.heading}
             </h2>
-            <p className="text-sm sm:text-[15px] text-[#4C535C] leading-relaxed">
+            <p className="text-sm sm:text-[15px] text-[var(--ink-muted)] leading-relaxed">
               {t.behindBuild.subtitle}
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="font-mono-tech text-xs tracking-[0.14em] text-[#4C535C] mr-2">
+          <div data-agent-layer="SYS" className="flex items-center gap-2">
+            <span className="font-mono-tech text-xs tracking-[0.14em] text-[var(--ink-muted)] mr-2">
               0{index + 1} / 0{stories.length}
             </span>
             <button
               type="button"
               onClick={goPrev}
               aria-label={t.behindBuild.prev}
-              className="h-10 w-10 rounded-full border border-[#111316]/20 hover:bg-[#111316] hover:text-[#EAE7E1] transition-colors inline-flex items-center justify-center cursor-pointer"
+              className="h-10 w-10 rounded-full border border-[var(--border-medium)] text-[var(--ink-primary)] hover:bg-[var(--btn-primary-bg)] hover:text-[var(--btn-primary-ink)] transition-colors inline-flex items-center justify-center cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
@@ -54,7 +57,7 @@ export default function BehindTheBuildDeck({ onOpenProject }) {
               type="button"
               onClick={goNext}
               aria-label={t.behindBuild.next}
-              className="h-10 w-10 rounded-full border border-[#111316]/20 hover:bg-[#111316] hover:text-[#EAE7E1] transition-colors inline-flex items-center justify-center cursor-pointer"
+              className="h-10 w-10 rounded-full border border-[var(--border-medium)] text-[var(--ink-primary)] hover:bg-[var(--btn-primary-bg)] hover:text-[var(--btn-primary-ink)] transition-colors inline-flex items-center justify-center cursor-pointer"
             >
               <ArrowRight className="w-4 h-4" />
             </button>
@@ -64,7 +67,10 @@ export default function BehindTheBuildDeck({ onOpenProject }) {
         {/* Asymmetric Interactive Story Monograph */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           {/* Left Index Selector Rail */}
-          <div className="lg:col-span-4 divide-y divide-[#111316]/14 border-t border-b border-[#111316]/14">
+          <div
+            data-agent-layer="DB"
+            className="lg:col-span-4 divide-y divide-[var(--border-hairline)] border-t border-b border-[var(--border-hairline)]"
+          >
             {stories.map((story, idx) => {
               const active = idx === index;
               return (
@@ -76,19 +82,19 @@ export default function BehindTheBuildDeck({ onOpenProject }) {
                     setIndex(idx);
                   }}
                   className={`w-full text-left py-4 px-2 transition-colors flex items-start justify-between gap-4 cursor-pointer ${
-                    active ? 'text-[#111316]' : 'text-[#4C535C] hover:text-[#111316]'
+                    active ? 'text-[var(--ink-primary)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
                   }`}
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2.5 font-mono-tech text-[11px] tracking-[0.1em] uppercase">
-                      <span className={active ? 'text-[#8E6733]' : 'text-[#6A717A]'}>
+                      <span className={active ? 'text-[var(--accent)]' : 'text-[var(--ink-subtle)]'}>
                         0{idx + 1}
                       </span>
                       <span>{story.project}</span>
                     </div>
                     <p
                       className={`text-sm leading-snug ${
-                        active ? 'font-semibold text-[#111316]' : 'font-normal'
+                        active ? 'font-semibold text-[var(--ink-primary)]' : 'font-normal'
                       }`}
                     >
                       {story.title}
@@ -96,7 +102,7 @@ export default function BehindTheBuildDeck({ onOpenProject }) {
                   </div>
                   <span
                     className={`mt-1.5 h-2 w-2 rounded-full shrink-0 transition-colors ${
-                      active ? 'bg-[#8E6733]' : 'bg-[#111316]/18'
+                      active ? 'bg-[var(--accent)]' : 'bg-[var(--border-medium)]'
                     }`}
                   />
                 </button>
@@ -105,7 +111,7 @@ export default function BehindTheBuildDeck({ onOpenProject }) {
           </div>
 
           {/* Right Cinema Story Plate */}
-          <div className="lg:col-span-8">
+          <div data-agent-layer="API" className="lg:col-span-8">
             <AnimatePresence mode="wait">
               <motion.article
                 key={current.id}
@@ -113,7 +119,7 @@ export default function BehindTheBuildDeck({ onOpenProject }) {
                 animate={{ opacity: 1, filter: 'blur(0px)', y: 0 }}
                 exit={{ opacity: 0, filter: 'blur(4px)', y: -10 }}
                 transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-                className="bg-[#EAE7E1] rounded-xl border border-[#111316]/12 overflow-hidden shadow-[0_24px_60px_rgba(17,19,22,0.08)]"
+                className="bg-[var(--surface-card)] rounded-xl border border-[var(--border-hairline)] overflow-hidden shadow-[var(--shadow-editorial)] theme-surface-transition"
               >
                 {previewImg && (
                   <div className="relative aspect-[16/8.5] w-full overflow-hidden bg-[#0E1115]">
@@ -136,13 +142,13 @@ export default function BehindTheBuildDeck({ onOpenProject }) {
                 )}
 
                 <div className="p-6 sm:p-8 space-y-5">
-                  <h3 className="font-editorial text-2xl sm:text-3xl text-[#111316] font-normal leading-tight">
+                  <h3 className="font-editorial text-2xl sm:text-3xl text-[var(--ink-primary)] font-normal leading-tight">
                     {current.title}
                   </h3>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2 border-t border-[#111316]/12">
-                    <p className="text-sm leading-relaxed text-[#4C535C]">{current.context}</p>
-                    <p className="text-sm leading-relaxed text-[#111316] font-medium">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2 border-t border-[var(--border-hairline)]">
+                    <p className="text-sm leading-relaxed text-[var(--ink-muted)]">{current.context}</p>
+                    <p className="text-sm leading-relaxed text-[var(--ink-primary)] font-medium">
                       {current.fix}
                     </p>
                   </div>
@@ -154,7 +160,7 @@ export default function BehindTheBuildDeck({ onOpenProject }) {
                         playShutterClick();
                         onOpenProject(current.projectId);
                       }}
-                      className="h-10 px-5 rounded-full bg-[#111316] text-[#EAE7E1] hover:bg-[#8E6733] transition-colors text-xs font-semibold tracking-[0.04em] inline-flex items-center gap-2 cursor-pointer"
+                      className="h-10 px-5 rounded-full bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] hover:bg-[var(--btn-primary-hover-bg)] hover:text-[var(--btn-primary-hover-ink)] transition-colors text-xs font-semibold tracking-[0.04em] inline-flex items-center gap-2 cursor-pointer"
                     >
                       <span>{t.behindBuild.openProject}</span>
                       <ArrowUpRight className="w-3.5 h-3.5" />
