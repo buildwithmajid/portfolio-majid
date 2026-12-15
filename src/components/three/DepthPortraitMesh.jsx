@@ -24,43 +24,26 @@ const SUBJECT_FRAGMENT_SHADER = /* glsl */ `
   varying vec2 vUv;
 
   vec4 sampleBlurred(vec2 uv, float radius) {
-    if (radius < 0.0004) {
-      return texture2D(uTexture, uv);
-    }
-    float r1 = radius * 0.45;
-    float r2 = radius;
-    vec4 acc = texture2D(uTexture, uv) * 0.22;
-    acc += texture2D(uTexture, clamp(uv + vec2(r1, 0.0), 0.001, 0.999)) * 0.11;
-    acc += texture2D(uTexture, clamp(uv + vec2(-r1, 0.0), 0.001, 0.999)) * 0.11;
-    acc += texture2D(uTexture, clamp(uv + vec2(0.0, r1 * 1.4), 0.001, 0.999)) * 0.11;
-    acc += texture2D(uTexture, clamp(uv + vec2(0.0, -r1 * 1.4), 0.001, 0.999)) * 0.11;
-    acc += texture2D(uTexture, clamp(uv + vec2(r2 * 0.72, r2), 0.001, 0.999)) * 0.085;
-    acc += texture2D(uTexture, clamp(uv + vec2(-r2 * 0.72, r2), 0.001, 0.999)) * 0.085;
-    acc += texture2D(uTexture, clamp(uv + vec2(r2 * 0.72, -r2), 0.001, 0.999)) * 0.085;
-    acc += texture2D(uTexture, clamp(uv + vec2(-r2 * 0.72, -r2), 0.001, 0.999)) * 0.085;
+    vec4 acc = texture2D(uTexture, uv) * 0.40;
+    acc += texture2D(uTexture, clamp(uv + vec2(radius, 0.0), 0.001, 0.999)) * 0.15;
+    acc += texture2D(uTexture, clamp(uv + vec2(-radius, 0.0), 0.001, 0.999)) * 0.15;
+    acc += texture2D(uTexture, clamp(uv + vec2(0.0, radius * 1.4), 0.001, 0.999)) * 0.15;
+    acc += texture2D(uTexture, clamp(uv + vec2(0.0, -radius * 1.4), 0.001, 0.999)) * 0.15;
     return acc;
   }
 
   void main() {
-    // 100% rigid UV sampling: zero facial warping or glasses distortion
-    vec4 tex = sampleBlurred(vUv, uBlur * 0.0058);
+    // Rigid UV sampling: 1 fetch at rest, 5-tap optical blur only while scrolling away
+    vec4 tex = uBlur < 0.002 ? texture2D(uTexture, vUv) : sampleBlurred(vUv, uBlur * 0.0058);
     if (tex.a < 0.02) discard;
 
-    // Photographic rim contour from silhouette alpha
-    float aR1 = texture2D(uTexture, clamp(vUv + vec2(0.0022, 0.0), 0.0, 1.0)).a;
-    float aL1 = texture2D(uTexture, clamp(vUv - vec2(0.0022, 0.0), 0.0, 1.0)).a;
-    float aU1 = texture2D(uTexture, clamp(vUv + vec2(0.0, 0.004), 0.0, 1.0)).a;
-    float aD1 = texture2D(uTexture, clamp(vUv - vec2(0.0, 0.004), 0.0, 1.0)).a;
+    // Fast 4-tap silhouette rim normal (cuts fragment texture reads by >50%)
+    float aR = texture2D(uTexture, clamp(vUv + vec2(0.0036, 0.0), 0.0, 1.0)).a;
+    float aL = texture2D(uTexture, clamp(vUv - vec2(0.0036, 0.0), 0.0, 1.0)).a;
+    float aU = texture2D(uTexture, clamp(vUv + vec2(0.0, 0.0064), 0.0, 1.0)).a;
+    float aD = texture2D(uTexture, clamp(vUv - vec2(0.0, 0.0064), 0.0, 1.0)).a;
 
-    float aR2 = texture2D(uTexture, clamp(vUv + vec2(0.0055, 0.0), 0.0, 1.0)).a;
-    float aL2 = texture2D(uTexture, clamp(vUv - vec2(0.0055, 0.0), 0.0, 1.0)).a;
-    float aU2 = texture2D(uTexture, clamp(vUv + vec2(0.0, 0.009), 0.0, 1.0)).a;
-    float aD2 = texture2D(uTexture, clamp(vUv - vec2(0.0, 0.009), 0.0, 1.0)).a;
-
-    vec2 edgeNormal = vec2(
-      (aL1 - aR1) * 0.6 + (aL2 - aR2) * 0.4,
-      (aD1 - aU1) * 0.6 + (aD2 - aU2) * 0.4
-    );
+    vec2 edgeNormal = vec2(aL - aR, aD - aU);
     float lightWave = sin(uTime * 0.45) * 0.16;
     vec2 lightDir = normalize(vec2(0.45 + lightWave + uMouse.x * 0.95, 0.32 + uMouse.y * 0.55));
     float rim = pow(clamp(dot(edgeNormal, lightDir), 0.0, 1.0), 1.45);
@@ -105,69 +88,61 @@ const BG_FRAGMENT_SHADER = /* glsl */ `
 
   varying vec2 vUv;
 
-  float hash12(vec2 p) {
-    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-    p3 += dot(p3, p3.yzx + 33.33);
-    return fract((p3.x + p3.y) * p3.z);
-  }
-
   void main() {
-    float r = 0.002 + uBlur * 0.011;
-    vec4 c = texture2D(uTexture, vUv) * 0.36;
-    c += texture2D(uTexture, clamp(vUv + vec2(r, 0.0), 0.001, 0.999)) * 0.16;
-    c += texture2D(uTexture, clamp(vUv - vec2(r, 0.0), 0.001, 0.999)) * 0.16;
-    c += texture2D(uTexture, clamp(vUv + vec2(0.0, r * 1.4), 0.001, 0.999)) * 0.16;
-    c += texture2D(uTexture, clamp(vUv - vec2(0.0, r * 1.4), 0.001, 0.999)) * 0.16;
+    // 1 texture fetch at rest (5-tap blur only while scrolling out of Hero)
+    vec4 c;
+    if (uBlur < 0.005) {
+      c = texture2D(uTexture, vUv);
+    } else {
+      float r = 0.002 + uBlur * 0.011;
+      c = texture2D(uTexture, vUv) * 0.36;
+      c += texture2D(uTexture, clamp(vUv + vec2(r, 0.0), 0.001, 0.999)) * 0.16;
+      c += texture2D(uTexture, clamp(vUv - vec2(r, 0.0), 0.001, 0.999)) * 0.16;
+      c += texture2D(uTexture, clamp(vUv + vec2(0.0, r * 1.4), 0.001, 0.999)) * 0.16;
+      c += texture2D(uTexture, clamp(vUv - vec2(0.0, r * 1.4), 0.001, 0.999)) * 0.16;
+    }
 
-    // Dark Mode: Moody Studio Concrete + Volumetric Tungsten Light Beam from upper-right lamp
-    vec2 center = vec2(0.5 + uMouse.x * 0.14, 0.46 + uMouse.y * 0.08);
-    float radial = 1.0 - smoothstep(0.16, 0.84, distance(vUv, center));
-    vec3 darkColor = c.rgb * (0.82 + radial * 0.24);
-    float vig = 1.0 - smoothstep(0.32, 0.92, distance(vUv, vec2(0.5, 0.48)));
-    darkColor *= mix(0.34, 1.0, vig);
+    // Dark Mode: Moody Studio Concrete + Volumetric Tungsten Light Beam
+    vec3 finalColor;
+    if (uTheme < 0.995) {
+      vec2 center = vec2(0.5 + uMouse.x * 0.14, 0.46 + uMouse.y * 0.08);
+      float radial = 1.0 - smoothstep(0.16, 0.84, distance(vUv, center));
+      vec3 darkColor = c.rgb * (0.82 + radial * 0.24);
+      float vig = 1.0 - smoothstep(0.32, 0.92, distance(vUv, vec2(0.5, 0.48)));
+      darkColor *= mix(0.34, 1.0, vig);
 
-    // Volumetric tungsten shaft falling diagonally from upper-right pull-cord lamp
-    vec2 lampOrigin = vec2(0.86 + uMouse.x * 0.04, 1.06);
-    vec2 fromLamp = vUv - lampOrigin;
-    vec2 beamDir = normalize(vec2(-0.56 + sin(uTime * 0.22) * 0.04, -0.83));
-    float along = max(0.0, dot(fromLamp, beamDir));
-    float perp = abs(fromLamp.x * beamDir.y - fromLamp.y * beamDir.x);
-    float coneWidth = 0.12 + along * 0.36;
-    float shaft = (1.0 - smoothstep(0.0, coneWidth, perp)) * exp(-along * 1.25);
-    float shimmer = 0.9 + 0.1 * sin(uTime * 0.55 + along * 4.0);
-    darkColor += vec3(0.90, 0.68, 0.40) * shaft * shimmer * 0.15;
-    darkColor *= mix(1.0, 0.22, uBlur);
+      vec2 lampOrigin = vec2(0.86 + uMouse.x * 0.04, 1.06);
+      vec2 fromLamp = vUv - lampOrigin;
+      vec2 beamDir = normalize(vec2(-0.56 + sin(uTime * 0.22) * 0.04, -0.83));
+      float along = max(0.0, dot(fromLamp, beamDir));
+      float perp = abs(fromLamp.x * beamDir.y - fromLamp.y * beamDir.x);
+      float coneWidth = 0.12 + along * 0.36;
+      float shaft = (1.0 - smoothstep(0.0, coneWidth, perp)) * exp(-along * 1.25);
+      darkColor += vec3(0.90, 0.68, 0.40) * shaft * 0.15;
+      darkColor *= mix(1.0, 0.22, uBlur);
+      finalColor = darkColor;
+    }
 
     // Light Mode: Sunlit Architectural Limestone Atelier + Dappled Window Gobo Shadow
-    float plaster = dot(c.rgb, vec3(0.299, 0.587, 0.114));
-    vec3 ivoryBase = vec3(0.935, 0.922, 0.896);
-    vec3 warmPlaster = vec3(0.858, 0.838, 0.802);
-    vec3 lightColor = mix(warmPlaster, ivoryBase, clamp(0.45 + plaster * 1.25, 0.0, 1.0));
+    if (uTheme > 0.005) {
+      float plaster = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+      vec3 lightColor = mix(vec3(0.858, 0.838, 0.802), vec3(0.935, 0.922, 0.896), clamp(0.45 + plaster * 1.25, 0.0, 1.0));
+      vec2 skySpot = vec2(0.68 + uMouse.x * 0.12, 0.74 + uMouse.y * 0.08);
+      float sunGlow = 1.0 - smoothstep(0.08, 0.85, distance(vUv, skySpot));
+      lightColor += vec3(0.058, 0.048, 0.03) * sunGlow;
 
-    // Soft sunlit glow from upper-right skylight
-    vec2 skySpot = vec2(0.68 + uMouse.x * 0.12, 0.74 + uMouse.y * 0.08);
-    float sunGlow = 1.0 - smoothstep(0.08, 0.85, distance(vUv, skySpot));
-    lightColor += vec3(0.058, 0.048, 0.03) * sunGlow;
+      float sway = sin(uTime * 0.28) * 0.028 + uMouse.x * 0.035;
+      float diag = (vUv.x * 0.85 + vUv.y * 0.52) + sway;
+      float louver = smoothstep(0.32, 0.68, 0.5 + 0.5 * sin(diag * 11.5));
+      float windowMask = smoothstep(0.18, 0.85, vUv.x * 0.75 + vUv.y * 0.45);
+      lightColor *= mix(1.0, mix(0.958, 1.026, louver), windowMask * 0.82);
 
-    // Architectural window gobo shadow (soft diagonal sunlit louvers gently drifting)
-    float sway = sin(uTime * 0.28) * 0.028 + uMouse.x * 0.035;
-    float diag = (vUv.x * 0.85 + vUv.y * 0.52) + sway;
-    float louver = smoothstep(0.32, 0.68, 0.5 + 0.5 * sin(diag * 11.5));
-    float crossBar = smoothstep(0.18, 0.82, 0.5 + 0.5 * sin((vUv.y * 1.15 - vUv.x * 0.28 + sway * 0.5) * 6.2));
-    float windowMask = smoothstep(0.18, 0.85, vUv.x * 0.75 + vUv.y * 0.45);
-    float dappledSun = mix(0.955, 1.028, louver * 0.75 + crossBar * 0.25);
-    lightColor *= mix(1.0, dappledSun, windowMask * 0.85);
+      float softEdge = 1.0 - smoothstep(0.45, 1.05, distance(vUv, vec2(0.5, 0.5)));
+      lightColor *= mix(0.93, 1.01, softEdge);
+      lightColor = mix(lightColor, vec3(0.918, 0.906, 0.882), uBlur * 0.55);
 
-    float softEdge = 1.0 - smoothstep(0.45, 1.05, distance(vUv, vec2(0.5, 0.5)));
-    lightColor *= mix(0.93, 1.01, softEdge);
-    lightColor = mix(lightColor, vec3(0.918, 0.906, 0.882), uBlur * 0.55);
-
-    vec3 finalColor = mix(darkColor, lightColor, uTheme);
-
-    // Subtle 24fps cinema 35mm optical film grain (zero digital flatness)
-    float grainStep = floor(uTime * 24.0);
-    float grain = (hash12(vUv * 680.0 + grainStep * 13.7) - 0.5) * mix(0.018, 0.012, uTheme);
-    finalColor += grain;
+      finalColor = uTheme >= 0.995 ? lightColor : mix(finalColor, lightColor, uTheme);
+    }
 
     gl_FragColor = vec4(finalColor, uOpacity);
   }

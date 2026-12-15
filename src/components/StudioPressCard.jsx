@@ -46,31 +46,28 @@ export default function StudioPressCard() {
     ry: 0,
     trx: 0,
     try: 0,
-    gx: 68,
-    gy: 28,
-    tgx: 68,
-    tgy: 28,
-    sheen: 0.28,
-    targetSheen: 0.28,
+    gx: 18,
+    gy: -20,
+    tgx: 18,
+    tgy: -20,
+    sheen: 0.32,
+    targetSheen: 0.32,
     hovered: false,
     rafId: 0,
     sleeping: true,
+    rect: null,
   });
 
   const paintSheen = useCallback((gx, gy, intensity) => {
-    const light = isLightRef.current;
-    const angle = 115 + (gx - 50) * 0.65;
-    const sheenBg = light
-      ? `radial-gradient(360px circle at ${gx.toFixed(1)}% ${gy.toFixed(1)}%, rgba(255,255,255,0.68), rgba(142,103,51,0.16) 40%, transparent 72%), linear-gradient(${angle.toFixed(1)}deg, transparent 22%, rgba(255,250,240,0.42) 48%, transparent 74%)`
-      : `radial-gradient(360px circle at ${gx.toFixed(1)}% ${gy.toFixed(1)}%, rgba(232,192,139,0.28), rgba(100,168,217,0.09) 42%, transparent 72%), linear-gradient(${angle.toFixed(1)}deg, transparent 20%, rgba(242,240,235,0.09) 48%, transparent 74%)`;
-
+    const tr = `translate3d(${gx.toFixed(1)}%, ${gy.toFixed(1)}%, 0)`;
+    const op = intensity.toFixed(3);
     if (foilFrontRef.current) {
-      foilFrontRef.current.style.opacity = intensity.toFixed(3);
-      foilFrontRef.current.style.background = sheenBg;
+      foilFrontRef.current.style.opacity = op;
+      foilFrontRef.current.style.transform = tr;
     }
     if (foilBackRef.current) {
-      foilBackRef.current.style.opacity = intensity.toFixed(3);
-      foilBackRef.current.style.background = sheenBg;
+      foilBackRef.current.style.opacity = op;
+      foilBackRef.current.style.transform = tr;
     }
   }, []);
 
@@ -91,12 +88,12 @@ export default function StudioPressCard() {
       !st.hovered &&
       Math.abs(st.rx) < 0.03 &&
       Math.abs(st.ry) < 0.03 &&
-      Math.abs(st.sheen - 0.28) < 0.01
+      Math.abs(st.sheen - 0.32) < 0.01
     ) {
       if (tiltRef.current) tiltRef.current.style.transform = '';
       st.rx = 0;
       st.ry = 0;
-      st.sheen = 0.28;
+      st.sheen = 0.32;
       st.sleeping = true;
       st.rafId = 0;
       return;
@@ -122,19 +119,24 @@ export default function StudioPressCard() {
     };
   }, []);
 
+  const handlePointerEnter = () => {
+    if (!interactive || !stageRef.current) return;
+    stRef.current.rect = stageRef.current.getBoundingClientRect();
+  };
+
   const handlePointerMove = (e) => {
     if (!interactive || !stageRef.current) return;
-    const rect = stageRef.current.getBoundingClientRect();
+    const st = stRef.current;
+    const rect = st.rect || stageRef.current.getBoundingClientRect();
     if (rect.width < 1 || rect.height < 1) return;
     const nx = (e.clientX - rect.left) / rect.width;
     const ny = (e.clientY - rect.top) / rect.height;
 
-    const st = stRef.current;
     st.hovered = true;
-    st.trx = (0.5 - ny) * 18;
-    st.try = (nx - 0.5) * 20;
-    st.tgx = nx * 100;
-    st.tgy = ny * 100;
+    st.trx = (0.5 - ny) * 16;
+    st.try = (nx - 0.5) * 18;
+    st.tgx = (nx - 0.5) * 65;
+    st.tgy = (ny - 0.5) * 65;
     st.targetSheen = 1;
     wake();
   };
@@ -142,11 +144,12 @@ export default function StudioPressCard() {
   const handlePointerLeave = () => {
     const st = stRef.current;
     st.hovered = false;
+    st.rect = null;
     st.trx = 0;
     st.try = 0;
-    st.tgx = 68;
-    st.tgy = 28;
-    st.targetSheen = 0.28;
+    st.tgx = 18;
+    st.tgy = -20;
+    st.targetSheen = 0.32;
     wake();
   };
 
@@ -179,10 +182,15 @@ export default function StudioPressCard() {
     ? '0 28px 65px rgba(17, 19, 22, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.85)'
     : '0 32px 72px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 244, 224, 0.14)';
 
+  const foilGradient = isLight
+    ? 'radial-gradient(circle at center, rgba(255,255,255,0.68) 0%, rgba(142,103,51,0.18) 38%, transparent 66%)'
+    : 'radial-gradient(circle at center, rgba(232,192,139,0.28) 0%, rgba(100,168,217,0.09) 40%, transparent 66%)';
+
   return (
     <div
       ref={stageRef}
       data-agent-layer="3D"
+      onPointerEnter={handlePointerEnter}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       className="w-full max-w-[440px] lg:ml-auto select-none"
@@ -223,12 +231,12 @@ export default function StudioPressCard() {
               WebkitBackfaceVisibility: 'hidden',
             }}
           >
-            {/* Dynamic Holographic Brass Foil Layer */}
+            {/* Dynamic Holographic Brass Foil Layer (pure GPU translate3d) */}
             <div
               ref={foilFrontRef}
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 rounded-2xl"
-              style={{ opacity: 0.28 }}
+              className="pointer-events-none absolute -inset-[35%] will-change-transform"
+              style={{ opacity: 0.32, background: foilGradient }}
             />
 
             {/* Top Row: Brass Chip + Edition Serial */}
@@ -285,12 +293,12 @@ export default function StudioPressCard() {
               WebkitBackfaceVisibility: 'hidden',
             }}
           >
-            {/* Dynamic Foil Sheen on Back Face */}
+            {/* Dynamic Foil Sheen on Back Face (pure GPU translate3d) */}
             <div
               ref={foilBackRef}
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 rounded-2xl"
-              style={{ opacity: 0.28 }}
+              className="pointer-events-none absolute -inset-[35%] will-change-transform"
+              style={{ opacity: 0.32, background: foilGradient }}
             />
 
             {/* Satin Magnetic Strip */}

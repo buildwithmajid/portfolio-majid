@@ -28,7 +28,7 @@ export function detectDeviceTier() {
   cachedTier = {
     lowEnd,
     isMobile,
-    dpr: lowEnd ? [1, 1.25] : [1, Math.min(window.devicePixelRatio || 1.5, 2)],
+    dpr: lowEnd ? [1, 1.15] : [1, Math.min(window.devicePixelRatio || 1.25, 1.5)],
     reducedMotion,
     isTouch,
     // Keep 3D Architectural Gallery enabled on desktop even when Windows "Animation effects"

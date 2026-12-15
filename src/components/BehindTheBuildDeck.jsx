@@ -134,7 +134,7 @@ export default function BehindTheBuildDeck({ onOpenProject }) {
                       <span className="font-mono-tech text-[11px] tracking-[0.14em] uppercase text-[#E8C08B]">
                         {current.tag}
                       </span>
-                      <span className="px-3 py-1 rounded-full bg-[#060708]/80 backdrop-blur-md border border-white/15 font-mono-tech text-xs text-[#F2F0EB]">
+                      <span className="px-3 py-1 rounded-full bg-[#060708]/88 border border-white/15 font-mono-tech text-xs text-[#F2F0EB]">
                         {current.metric}
                       </span>
                     </div>

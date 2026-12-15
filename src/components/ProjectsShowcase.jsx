@@ -36,25 +36,6 @@ export default function ProjectsShowcase({
     const ctx = gsap.context(() => {
       ScrollTrigger.create({
         trigger: outerRef.current,
-        start: 'top bottom',
-        end: 'top 25%',
-        scrub: 0.4,
-        refreshPriority: 4,
-        onUpdate: (self) => {
-          if (surfaceRef.current) {
-            if (self.progress >= 0.995) {
-              surfaceRef.current.style.clipPath = 'none';
-            } else {
-              const insetX = (1 - self.progress) * (tier.isMobile ? 2.0 : 3.8);
-              const radius = (1 - self.progress) * 26;
-              surfaceRef.current.style.clipPath = `inset(0% ${insetX.toFixed(2)}% 0% ${insetX.toFixed(2)}% round ${radius.toFixed(1)}px)`;
-            }
-          }
-        },
-      });
-
-      ScrollTrigger.create({
-        trigger: outerRef.current,
         start: 'top 35%',
         end: 'bottom 35%',
         refreshPriority: 4,

@@ -59,7 +59,7 @@ export default function ProjectDrawer({ project, onClose }) {
               playShutterClick();
               onClose();
             }}
-            className="absolute inset-0 bg-[var(--surface-scrim)] backdrop-blur-md"
+            className="absolute inset-0 bg-[var(--surface-scrim)] backdrop-blur-[6px]"
           />
 
           {/* Sliding Case Study Monograph */}
@@ -72,7 +72,7 @@ export default function ProjectDrawer({ project, onClose }) {
             className="relative z-10 w-full max-w-2xl h-full bg-[var(--surface-drawer)] text-[var(--ink-primary)] border-l border-[var(--border-hairline)] overflow-y-auto shadow-[var(--shadow-editorial)] theme-surface-transition"
           >
             {/* Sticky Header */}
-            <div className="sticky top-0 z-20 flex items-center justify-between px-6 sm:px-8 h-16 bg-[var(--surface-glass-strong)] backdrop-blur-md border-b border-[var(--border-hairline)]">
+            <div className="sticky top-0 z-20 flex items-center justify-between px-6 sm:px-8 h-16 bg-[var(--surface-glass-strong)] border-b border-[var(--border-hairline)]">
               <div className="flex items-center gap-3 font-mono-tech text-[11px] tracking-[0.14em] uppercase text-[var(--ink-muted)]">
                 <span className="text-[var(--accent)]">{project.index}</span>
                 <span>{project.year}</span>

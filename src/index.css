@@ -37,8 +37,8 @@
   --surface-elevated: #11151C;
   --surface-subtle: #161A22;
   --surface-card: #0E1116;
-  --surface-glass: rgba(10, 12, 16, 0.86);
-  --surface-glass-strong: rgba(12, 14, 18, 0.94);
+  --surface-glass: rgba(10, 12, 16, 0.9);
+  --surface-glass-strong: rgba(12, 14, 18, 0.96);
   --surface-drawer: #0C0E11;
   --surface-scrim: rgba(6, 7, 8, 0.8);
 
@@ -77,8 +77,8 @@
   --surface-elevated: #F7F5F0;
   --surface-subtle: #DFDBD2;
   --surface-card: #F5F2EC;
-  --surface-glass: rgba(245, 242, 236, 0.94);
-  --surface-glass-strong: rgba(245, 242, 236, 0.97);
+  --surface-glass: rgba(245, 242, 236, 0.95);
+  --surface-glass-strong: rgba(245, 242, 236, 0.98);
   --surface-drawer: #F4F1EB;
   --surface-scrim: rgba(17, 19, 22, 0.44);
 
@@ -183,8 +183,8 @@
 
 .optical-glass {
   background-color: var(--surface-glass);
-  backdrop-filter: blur(22px) saturate(135%);
-  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border: 1px solid var(--border-hairline);
 }
 

@@ -66,17 +66,12 @@ function restoreAllLayers() {
   document.querySelectorAll('[data-agent-layer]').forEach(restoreElementStyles);
 }
 
-// Draw razor-sharp pixel-aligned Figma-style cursor arrow + editorial role badge
+// Draw razor-sharp pixel-aligned Figma-style cursor arrow + editorial role badge (zero CPU shadowBlur)
 function drawAgentCursor(ctx, x, y, role, color, ink, opacity, isLight) {
   if (opacity <= 0.01) return;
   ctx.save();
   ctx.globalAlpha = opacity;
   ctx.translate(x, y);
-
-  // Subtle drop shadow for depth on 4K displays
-  ctx.shadowColor = isLight ? 'rgba(17, 19, 22, 0.22)' : 'rgba(0, 0, 0, 0.55)';
-  ctx.shadowBlur = 6;
-  ctx.shadowOffsetY = 2;
 
   // Crisp vector pointer cursor
   ctx.beginPath();
@@ -91,12 +86,11 @@ function drawAgentCursor(ctx, x, y, role, color, ink, opacity, isLight) {
 
   ctx.fillStyle = color;
   ctx.fill();
-  ctx.lineWidth = 1.1;
+  ctx.lineWidth = 1.25;
   ctx.strokeStyle = isLight ? '#FAF8F4' : '#060708';
   ctx.stroke();
 
   // Compact JetBrains Mono role tag pill beside pointer
-  ctx.shadowBlur = 4;
   ctx.font = '500 9.5px "JetBrains Mono", ui-monospace, monospace';
   const label = role || 'UI';
   const tw = ctx.measureText(label).width;
@@ -110,7 +104,6 @@ function drawAgentCursor(ctx, x, y, role, color, ink, opacity, isLight) {
   ctx.fillStyle = color;
   ctx.fill();
 
-  ctx.shadowColor = 'transparent';
   ctx.fillStyle = ink;
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
@@ -223,19 +216,16 @@ function drawPixelRulers(ctx, w, h, activeRects, rulerAlpha, isLight) {
   ctx.restore();
 }
 
-// Draw a 3-stage blueprint construction frame (guides, wireframe, 8 handles, dimension pill)
-function drawBlueprintTask(ctx, task, now, isLight, showGuides) {
+// Draw a 3-stage blueprint construction frame using cached document coords (zero per-frame layout reflow!)
+function drawBlueprintTask(ctx, task, now, scrollY, isLight, showGuides) {
   const elapsed = (now - task.startTime) * task.speed;
   const progress = Math.max(0, Math.min(1, elapsed / task.duration));
 
-  // Refresh live bounding rect so scrolling stays pixel-locked!
-  const domRect = task.el.getBoundingClientRect();
-  if (domRect.width < 2 || domRect.height < 2) return { done: progress >= 1, rect: null };
-
-  const rx = domRect.left;
-  const ry = domRect.top;
-  const rw = domRect.width;
-  const rh = domRect.height;
+  const rx = task.docLeft;
+  const ry = task.docTop - scrollY;
+  const rw = task.rw;
+  const rh = task.rh;
+  if (rw < 2 || rh < 2) return { done: progress >= 1, rect: null };
 
   const spec = getAgentSpec(task.role, isLight, task.colorIdx);
   const w = window.innerWidth;
@@ -494,18 +484,20 @@ export default function AgentSwarmOverlay({ onTourStateChange, tourTriggerId = 0
   }, [tourSpeed]);
 
   useEffect(() => {
+    if (tourMode === 'idle') return undefined;
+    setSoundOn(isSoundEnabled());
     const syncSound = window.setInterval(() => {
       const current = isSoundEnabled();
       setSoundOn((prev) => (prev === current ? prev : current));
-    }, 350);
+    }, 450);
     return () => window.clearInterval(syncSound);
-  }, []);
+  }, [tourMode]);
 
-  // Size High-DPI Retina canvas (capped at 2.5x DPR for razor clarity without GPU overspend)
+  // Size High-DPI Retina canvas (capped at 1.75x DPR: razor sharp at ~50% lower fill-rate)
   const resizeCanvas = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, tier.lowEnd ? 1.5 : 2.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, tier.lowEnd ? 1.25 : 1.75);
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     canvas.width = Math.round(vw * dpr);
@@ -541,6 +533,7 @@ export default function AgentSwarmOverlay({ onTourStateChange, tourTriggerId = 0
     ctx.clearRect(0, 0, vw, vh);
 
     const now = performance.now();
+    const scrollY = window.scrollY || 0;
     const activeRects = [];
     const remaining = [];
     const light = isLightRef.current;
@@ -552,7 +545,7 @@ export default function AgentSwarmOverlay({ onTourStateChange, tourTriggerId = 0
         remaining.push(task);
         continue;
       }
-      const res = drawBlueprintTask(ctx, task, now, light, showGuides);
+      const res = drawBlueprintTask(ctx, task, now, scrollY, light, showGuides);
       if (res.rect) activeRects.push(res.rect);
       if (!res.done) {
         remaining.push(task);
@@ -612,9 +605,12 @@ export default function AgentSwarmOverlay({ onTourStateChange, tourTriggerId = 0
 
       const maxBatch = tier.isMobile ? 4 : elements.length;
       const batch = elements.slice(0, maxBatch);
+      const scrollY = window.scrollY || 0;
 
-      batch.forEach((el, idx) => {
-        const rect = el.getBoundingClientRect();
+      // Single read pass before queuing (zero layout thrashing!)
+      const measured = batch.map((el) => ({ el, rect: el.getBoundingClientRect() }));
+
+      measured.forEach(({ el, rect }, idx) => {
         if (rect.width < 2 || rect.height < 2) {
           if (revealDom) restoreElementStyles(el);
           onEachDone?.();
@@ -648,6 +644,10 @@ export default function AgentSwarmOverlay({ onTourStateChange, tourTriggerId = 0
 
         eng.tasks.push({
           el,
+          docLeft: rect.left,
+          docTop: rect.top + scrollY,
+          rw: rect.width,
+          rh: rect.height,
           role,
           colorIdx: idx,
           layerIndex: idx,

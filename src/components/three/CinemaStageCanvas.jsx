@@ -101,8 +101,10 @@ const CinemaStageCanvas = React.memo(function CinemaStageCanvas({ onWebglFallbac
           frameloop={paused ? 'never' : 'always'}
           camera={{ position: [0, 0, 5], fov: 38, near: 0.1, far: 30 }}
           gl={{
-            antialias: !tier.lowEnd,
+            antialias: false,
             alpha: false,
+            depth: false,
+            stencil: false,
             powerPreference: 'high-performance',
             toneMapping: THREE.ACESFilmicToneMapping,
             toneMappingExposure: 1.02,

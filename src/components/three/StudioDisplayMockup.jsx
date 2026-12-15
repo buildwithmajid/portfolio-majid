@@ -303,7 +303,7 @@ export default function StudioDisplayMockup({ imgSrc, title, hintText }) {
     >
       <ErrorBoundary fallback={null} onError={() => setFailed(true)}>
         <Canvas
-          dpr={[1, Math.min(window.devicePixelRatio || 1.5, 2)]}
+          dpr={[1, Math.min(window.devicePixelRatio || 1.25, 1.5)]}
           camera={{ position: [0, 0.14, 4.45], fov: 36, near: 0.1, far: 30 }}
           gl={{
             antialias: true,

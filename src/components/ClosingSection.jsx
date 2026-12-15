@@ -20,19 +20,24 @@ export default function ClosingSection() {
   const tier = useMemo(() => detectDeviceTier(), []);
   const outerRef = useRef(null);
   const shutterRef = useRef(null);
+  const videoRef = useRef(null);
   const [copied, setCopied] = useState(false);
   const [videoVisible, setVideoVisible] = useState(false);
 
+  // Lazy-load and auto-pause ambient video whenever footer is offscreen (zero background H.264 decode!)
   useEffect(() => {
     if (!tier.canPlayAmbientVideo || !outerRef.current) return undefined;
     const io = new IntersectionObserver(
       (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
+        const visible = entries.some((e) => e.isIntersecting);
+        if (visible) {
           setVideoVisible(true);
-          io.disconnect();
+          videoRef.current?.play?.().catch(() => {});
+        } else {
+          videoRef.current?.pause?.();
         }
       },
-      { rootMargin: '360px 0px' }
+      { rootMargin: '260px 0px' }
     );
     io.observe(outerRef.current);
     return () => io.disconnect();
@@ -43,24 +48,16 @@ export default function ClosingSection() {
     const ctx = gsap.context(() => {
       ScrollTrigger.create({
         trigger: outerRef.current,
-        start: 'top bottom',
-        end: 'top 15%',
-        scrub: 0.45,
+        start: 'top 65%',
+        end: 'bottom bottom',
         refreshPriority: 1,
-        onUpdate: (self) => {
-          scrollStore.closingProgress = self.progress;
-          if (self.progress > 0.25) {
-            scrollStore.activeChapter = 5;
-          }
-          if (shutterRef.current) {
-            if (self.progress >= 0.995) {
-              shutterRef.current.style.clipPath = 'none';
-            } else {
-              const insetX = (1 - self.progress) * (tier.isMobile ? 2.5 : 4.5);
-              const radius = (1 - self.progress) * 28;
-              shutterRef.current.style.clipPath = `inset(0% ${insetX.toFixed(2)}% 0% ${insetX.toFixed(2)}% round ${radius.toFixed(1)}px)`;
-            }
-          }
+        onEnter: () => {
+          scrollStore.closingProgress = 1;
+          scrollStore.activeChapter = 5;
+        },
+        onEnterBack: () => {
+          scrollStore.closingProgress = 1;
+          scrollStore.activeChapter = 5;
         },
         onLeaveBack: () => {
           scrollStore.closingProgress = 0;
@@ -123,9 +120,10 @@ export default function ClosingSection() {
         ref={shutterRef}
         className="relative overflow-hidden bg-[var(--surface-canvas)] text-[var(--ink-primary)] pt-28 sm:pt-36 pb-16 sm:min-h-[88vh] flex flex-col justify-end border-t border-[var(--border-hairline)] theme-surface-transition"
       >
-        {/* Subtle Slow Ambient Video Layer */}
+        {/* Subtle Slow Ambient Video Layer (auto-pauses when offscreen) */}
         {videoVisible && tier.canPlayAmbientVideo && (
           <video
+            ref={videoRef}
             aria-hidden="true"
             autoPlay
             muted
@@ -184,7 +182,7 @@ export default function ClosingSection() {
                     rel="noopener noreferrer"
                     data-cursor="open"
                     onClick={() => playShutterClick()}
-                    className="h-12 px-6 rounded-full border border-[var(--border-medium)] bg-[var(--surface-glass)] backdrop-blur-md text-xs sm:text-sm font-medium text-[var(--ink-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors inline-flex items-center gap-2"
+                    className="h-12 px-6 rounded-full border border-[var(--border-medium)] bg-[var(--surface-glass)] text-xs sm:text-sm font-medium text-[var(--ink-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors inline-flex items-center gap-2"
                   >
                     <Download className="w-4 h-4" />
                     <span>{t.closing.downloadCv}</span>

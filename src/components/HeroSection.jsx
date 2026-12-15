@@ -227,7 +227,7 @@ export default function HeroSection({ webglFallback = false }) {
                   rel="noopener noreferrer"
                   data-cursor="open"
                   onClick={() => playShutterClick()}
-                  className="h-11 px-5 rounded-full border border-[var(--border-medium)] bg-[var(--surface-glass)] backdrop-blur-md text-[var(--ink-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors text-xs sm:text-sm font-medium inline-flex items-center gap-2"
+                  className="h-11 px-5 rounded-full border border-[var(--border-medium)] bg-[var(--surface-glass)] text-[var(--ink-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors text-xs sm:text-sm font-medium inline-flex items-center gap-2"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>{t.hero.ctaSecondary}</span>

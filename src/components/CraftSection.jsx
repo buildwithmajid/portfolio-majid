@@ -26,39 +26,17 @@ export default function CraftSection({ onOpenProject }) {
     const ctx = gsap.context(() => {
       ScrollTrigger.create({
         trigger: outerRef.current,
-        start: 'top bottom',
-        end: 'top top',
-        scrub: 0.45,
-        refreshPriority: 3,
-        onUpdate: (self) => {
-          scrollStore.craftProgress = self.progress;
-          scrollStore.webglActive = false;
-          if (self.progress > 0.45) {
-            scrollStore.activeChapter = 3;
-          }
-          if (surfaceRef.current) {
-            if (self.progress >= 0.995) {
-              surfaceRef.current.style.clipPath = 'none';
-            } else {
-              const insetX = (1 - self.progress) * (tier.isMobile ? 2.5 : 4.5);
-              const radius = (1 - self.progress) * 28;
-              surfaceRef.current.style.clipPath = `inset(0% ${insetX.toFixed(2)}% 0% ${insetX.toFixed(2)}% round ${radius.toFixed(1)}px)`;
-            }
-          }
-        },
-      });
-
-      ScrollTrigger.create({
-        trigger: outerRef.current,
-        start: 'top 30%',
-        end: 'bottom 30%',
+        start: 'top 35%',
+        end: 'bottom 35%',
         refreshPriority: 3,
         onEnter: () => {
           scrollStore.activeChapter = 3;
+          scrollStore.craftProgress = 1;
           scrollStore.webglActive = false;
         },
         onEnterBack: () => {
           scrollStore.activeChapter = 3;
+          scrollStore.craftProgress = 1;
           scrollStore.webglActive = false;
         },
         onLeaveBack: () => {
