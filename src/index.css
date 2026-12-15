@@ -252,6 +252,34 @@
   scrollbar-width: none;
 }
 
+/* Zero-leak GPU reveal states strictly scoped to active Agent Tour mode */
+html[data-agent-tour="active"] [data-tour-state="pending"] {
+  opacity: 0.045 !important;
+  transform: translate3d(0, 6px, 0) scale(0.992);
+  transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-agent-tour="active"] [data-tour-state="building"] {
+  opacity: 0.42 !important;
+  transform: translate3d(0, 2px, 0) scale(0.997);
+  transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-agent-tour="active"] [data-tour-state="built"] {
+  opacity: 1 !important;
+  transform: none;
+  transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-agent-tour="active"] .craft-reveal,
+html[data-agent-tour="active"] .journey-row {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lamp-wave-light,
   .lamp-wave-dark {
