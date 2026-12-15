@@ -50,23 +50,41 @@ const SUBJECT_FRAGMENT_SHADER = /* glsl */ `
     float edgeMask = smoothstep(0.25, 0.92, tex.a);
     float luma = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
 
-    vec3 tungsten = vec3(0.88, 0.67, 0.42);
-    vec3 daylightRim = vec3(0.98, 0.95, 0.89);
+    // Soft studio beauty-dish face & skin fill (in linear space; keeps hair, glasses & charcoal jacket rich)
+    vec2 faceDelta = (vUv - vec2(0.505, 0.662)) / vec2(0.12, 0.22);
+    float faceZone = 1.0 - smoothstep(0.52, 1.35, length(faceDelta));
+    float warmSpread = max(0.0, tex.r - tex.b);
+    float skinTone = smoothstep(0.015, 0.085, warmSpread) * smoothstep(0.018, 0.075, luma);
+    float skinMask = clamp(faceZone * skinTone, 0.0, 1.0);
+
+    float shadowFill = 1.0 - smoothstep(0.06, 0.46, luma);
+    float liftStrength = mix(0.22, 0.32, uTheme);
+    vec3 brightSkin = tex.rgb * (1.0 + liftStrength * (0.64 + 0.56 * shadowFill));
+    // Clean neutral-fair studio key balance (reduces muddy shadow warmth without washing out highlights)
+    brightSkin *= vec3(0.985, 1.038, 1.095);
+    brightSkin += vec3(0.011, 0.013, 0.014) * mix(0.62, 1.0, uTheme) * shadowFill;
+    vec3 gradedRgb = mix(tex.rgb, brightSkin, skinMask);
+
+    // Subtle daylight bounce on clothing in Light Mode so silhouette feels seated inside the sunlit gallery
+    vec3 baseRgb = mix(gradedRgb, gradedRgb * 1.08 + vec3(0.005, 0.005, 0.0045), uTheme * (1.0 - skinMask));
+
+    // Linear-space rim lights (warm tungsten in Dark Mode, crisp sunlit bounce in Light Mode)
+    vec3 tungsten = vec3(0.75, 0.41, 0.15);
+    vec3 daylightRim = vec3(0.96, 0.90, 0.78);
     vec3 rimColor = mix(tungsten, daylightRim, uTheme);
 
-    float keyGrad = clamp(dot(vUv - vec2(0.5, 0.55), lightDir) * 0.10 + 1.0, 0.96, 1.04);
-    // Gentle daylight fill lift in Light Mode so charcoal jacket and skin stay crisp on bright gallery backdrop
-    vec3 baseRgb = mix(tex.rgb, tex.rgb * 1.06 + vec3(0.015, 0.013, 0.01), uTheme);
-    float rimIntensity = mix(mix(0.07, 0.16, smoothstep(0.05, 0.35, luma)), 0.13, uTheme);
+    float keyGrad = clamp(dot(vUv - vec2(0.5, 0.55), lightDir) * 0.08 + 1.0, 0.96, 1.04);
+    float rimIntensity = mix(mix(0.08, 0.18, smoothstep(0.03, 0.28, luma)), 0.16, uTheme);
     vec3 color = baseRgb * keyGrad + rimColor * rim * edgeMask * rimIntensity;
 
-    // Clean bottom hem blend: dark shadow fade in Obsidian mode, crisp jacket + soft bottom mist in Daylight mode
+    // Clean bottom hem blend (linear-space #EFECE6 = 0.862, 0.839, 0.791)
     float bottomFade = smoothstep(0.0, 0.14, vUv.y);
-    vec3 darkHem = color * mix(0.42, 1.0, bottomFade);
-    vec3 lightHem = mix(vec3(0.935, 0.925, 0.902), color, mix(0.74, 1.0, bottomFade));
+    vec3 darkHem = color * mix(0.32, 1.0, bottomFade);
+    vec3 lightHem = mix(vec3(0.862, 0.839, 0.791), color, mix(0.72, 1.0, bottomFade));
     color = mix(darkHem, lightHem, uTheme);
 
     gl_FragColor = vec4(color, tex.a * uOpacity);
+    #include <colorspace_fragment>
   }
 `;
 
@@ -80,6 +98,7 @@ const BG_VERTEX_SHADER = /* glsl */ `
 
 const BG_FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D uTexture;
+  uniform sampler2D uLightTexture;
   uniform float uBlur;
   uniform float uOpacity;
   uniform vec2 uMouse;
@@ -88,28 +107,30 @@ const BG_FRAGMENT_SHADER = /* glsl */ `
 
   varying vec2 vUv;
 
-  void main() {
-    // 1 texture fetch at rest (5-tap blur only while scrolling out of Hero)
-    vec4 c;
+  vec4 sampleTex(sampler2D tex, vec2 uv) {
     if (uBlur < 0.005) {
-      c = texture2D(uTexture, vUv);
-    } else {
-      float r = 0.002 + uBlur * 0.011;
-      c = texture2D(uTexture, vUv) * 0.36;
-      c += texture2D(uTexture, clamp(vUv + vec2(r, 0.0), 0.001, 0.999)) * 0.16;
-      c += texture2D(uTexture, clamp(vUv - vec2(r, 0.0), 0.001, 0.999)) * 0.16;
-      c += texture2D(uTexture, clamp(vUv + vec2(0.0, r * 1.4), 0.001, 0.999)) * 0.16;
-      c += texture2D(uTexture, clamp(vUv - vec2(0.0, r * 1.4), 0.001, 0.999)) * 0.16;
+      return texture2D(tex, uv);
     }
+    float r = 0.002 + uBlur * 0.011;
+    vec4 acc = texture2D(tex, uv) * 0.36;
+    acc += texture2D(tex, clamp(uv + vec2(r, 0.0), 0.001, 0.999)) * 0.16;
+    acc += texture2D(tex, clamp(uv - vec2(r, 0.0), 0.001, 0.999)) * 0.16;
+    acc += texture2D(tex, clamp(uv + vec2(0.0, r * 1.4), 0.001, 0.999)) * 0.16;
+    acc += texture2D(tex, clamp(uv - vec2(0.0, r * 1.4), 0.001, 0.999)) * 0.16;
+    return acc;
+  }
 
-    // Dark Mode: Moody Studio Concrete + Volumetric Tungsten Light Beam
-    vec3 finalColor;
+  void main() {
+    // Dark Mode: Moody Concrete Atelier + Volumetric Tungsten Light Beam (linear space)
+    vec3 finalColor = vec3(0.0);
     if (uTheme < 0.995) {
+      vec4 c = sampleTex(uTexture, vUv);
       vec2 center = vec2(0.5 + uMouse.x * 0.14, 0.46 + uMouse.y * 0.08);
       float radial = 1.0 - smoothstep(0.16, 0.84, distance(vUv, center));
-      vec3 darkColor = c.rgb * (0.82 + radial * 0.24);
+      // Preserve deep obsidian contrast after accurate sRGB output encoding
+      vec3 darkColor = pow(max(c.rgb, vec3(0.0)), vec3(1.22)) * (0.44 + radial * 0.16);
       float vig = 1.0 - smoothstep(0.32, 0.92, distance(vUv, vec2(0.5, 0.48)));
-      darkColor *= mix(0.34, 1.0, vig);
+      darkColor *= mix(0.28, 1.0, vig);
 
       vec2 lampOrigin = vec2(0.86 + uMouse.x * 0.04, 1.06);
       vec2 fromLamp = vUv - lampOrigin;
@@ -118,33 +139,38 @@ const BG_FRAGMENT_SHADER = /* glsl */ `
       float perp = abs(fromLamp.x * beamDir.y - fromLamp.y * beamDir.x);
       float coneWidth = 0.12 + along * 0.36;
       float shaft = (1.0 - smoothstep(0.0, coneWidth, perp)) * exp(-along * 1.25);
-      darkColor += vec3(0.90, 0.68, 0.40) * shaft * 0.15;
+      darkColor += vec3(0.76, 0.43, 0.14) * shaft * 0.095;
       darkColor *= mix(1.0, 0.22, uBlur);
       finalColor = darkColor;
     }
 
-    // Light Mode: Sunlit Architectural Limestone Atelier + Dappled Window Gobo Shadow
+    // Light Mode: Sunlit Roman Travertine Architectural Gallery (pixel-aligned with dark studio)
     if (uTheme > 0.005) {
-      float plaster = dot(c.rgb, vec3(0.299, 0.587, 0.114));
-      vec3 lightColor = mix(vec3(0.858, 0.838, 0.802), vec3(0.935, 0.922, 0.896), clamp(0.45 + plaster * 1.25, 0.0, 1.0));
-      vec2 skySpot = vec2(0.68 + uMouse.x * 0.12, 0.74 + uMouse.y * 0.08);
-      float sunGlow = 1.0 - smoothstep(0.08, 0.85, distance(vUv, skySpot));
-      lightColor += vec3(0.058, 0.048, 0.03) * sunGlow;
+      vec4 lc = sampleTex(uLightTexture, vUv);
+      vec3 lightColor = lc.rgb * 1.02;
 
-      float sway = sin(uTime * 0.28) * 0.028 + uMouse.x * 0.035;
-      float diag = (vUv.x * 0.85 + vUv.y * 0.52) + sway;
-      float louver = smoothstep(0.32, 0.68, 0.5 + 0.5 * sin(diag * 11.5));
-      float windowMask = smoothstep(0.18, 0.85, vUv.x * 0.75 + vUv.y * 0.45);
-      lightColor *= mix(1.0, mix(0.958, 1.026, louver), windowMask * 0.82);
+      // Subtle living morning sunlight bloom from tall right architectural opening
+      vec2 sunSpot = vec2(0.74 + uMouse.x * 0.10, 0.68 + uMouse.y * 0.06);
+      float sunGlow = 1.0 - smoothstep(0.08, 0.82, distance(vUv, sunSpot));
+      lightColor += vec3(0.055, 0.046, 0.032) * sunGlow;
 
-      float softEdge = 1.0 - smoothstep(0.45, 1.05, distance(vUv, vec2(0.5, 0.5)));
-      lightColor *= mix(0.93, 1.01, softEdge);
-      lightColor = mix(lightColor, vec3(0.918, 0.906, 0.882), uBlur * 0.55);
+      // Gentle drifting natural window sheen
+      float sway = sin(uTime * 0.26) * 0.022 + uMouse.x * 0.028;
+      float diag = (vUv.x * 0.82 + vUv.y * 0.48) + sway;
+      float shimmer = smoothstep(0.28, 0.72, 0.5 + 0.5 * sin(diag * 7.5));
+      float windowMask = smoothstep(0.20, 0.88, vUv.x * 0.78 + vUv.y * 0.38);
+      lightColor *= mix(1.0, mix(0.982, 1.028, shimmer), windowMask * 0.7);
+
+      // Soft airy gallery edge balance & scroll dissolve into linear #EFECE6
+      float softEdge = 1.0 - smoothstep(0.48, 1.08, distance(vUv, vec2(0.5, 0.5)));
+      lightColor *= mix(0.94, 1.01, softEdge);
+      lightColor = mix(lightColor, vec3(0.862, 0.839, 0.791), uBlur * 0.58);
 
       finalColor = uTheme >= 0.995 ? lightColor : mix(finalColor, lightColor, uTheme);
     }
 
     gl_FragColor = vec4(finalColor, uOpacity);
+    #include <colorspace_fragment>
   }
 `;
 
@@ -214,17 +240,22 @@ export default function DepthPortraitMesh() {
     const maxAniso = Math.min(8, gl.capabilities.getMaxAnisotropy?.() || 4);
 
     const bgUrl = tier.isMobile || tier.lowEnd ? '/images/hero-bg-mobile.webp' : '/images/hero-bg-2k.webp';
+    const bgLightUrl = tier.isMobile || tier.lowEnd ? '/images/hero-bg-light-mobile.webp' : '/images/hero-bg-light-2k.webp';
     const subjectUrl = tier.isMobile || tier.lowEnd ? '/images/hero-subject-mobile.webp' : '/images/hero-subject-2k.webp';
 
     const bgTex = loader.load(bgUrl);
     bgTex.colorSpace = THREE.SRGBColorSpace;
     bgTex.anisotropy = maxAniso;
 
+    const bgLightTex = loader.load(bgLightUrl);
+    bgLightTex.colorSpace = THREE.SRGBColorSpace;
+    bgLightTex.anisotropy = maxAniso;
+
     const subjectTex = loader.load(subjectUrl);
     subjectTex.colorSpace = THREE.SRGBColorSpace;
     subjectTex.anisotropy = maxAniso;
 
-    return { bgTex, subjectTex };
+    return { bgTex, bgLightTex, subjectTex };
   }, [gl, tier.isMobile, tier.lowEnd]);
 
   const titleTexture = useMemo(() => {
@@ -258,6 +289,7 @@ export default function DepthPortraitMesh() {
   useEffect(() => {
     return () => {
       textures.bgTex.dispose();
+      textures.bgLightTex.dispose();
       textures.subjectTex.dispose();
       titleTexture?.dispose();
     };
@@ -278,6 +310,7 @@ export default function DepthPortraitMesh() {
   const bgUniforms = useMemo(
     () => ({
       uTexture: { value: textures.bgTex },
+      uLightTexture: { value: textures.bgLightTex },
       uBlur: { value: 0 },
       uOpacity: { value: 1 },
       uMouse: { value: new THREE.Vector2(0, 0) },
@@ -347,7 +380,7 @@ export default function DepthPortraitMesh() {
     }
     if (titleMatRef.current) {
       titleMatRef.current.color.lerpColors(DARK_WATERMARK_COLOR, LIGHT_WATERMARK_COLOR, themeMix);
-      titleMatRef.current.opacity = textFade * THREE.MathUtils.lerp(0.16, 0.095, themeMix);
+      titleMatRef.current.opacity = textFade * THREE.MathUtils.lerp(0.16, 0.125, themeMix);
     }
 
     if (subjectRef.current) {

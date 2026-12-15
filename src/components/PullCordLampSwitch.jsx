@@ -342,13 +342,17 @@ export default function PullCordLampSwitch() {
       {/* Subtle architectural tooltip pill to the left of the brass pendant */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute right-[62px] whitespace-nowrap px-2.5 py-1 rounded-full optical-glass font-mono-tech text-[10px] tracking-[0.12em] uppercase transition-all duration-300 ${
+        className={`pointer-events-none absolute right-[62px] whitespace-nowrap px-2.5 py-1 rounded-full font-mono-tech text-[10px] tracking-[0.12em] uppercase transition-all duration-300 ${
+          isLight
+            ? 'bg-[#F7F4EE]/92 border border-[#14171C]/18 shadow-[0_6px_18px_rgba(20,23,28,0.12)]'
+            : 'optical-glass'
+        } ${
           showHintPill ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-2'
         }`}
         style={{
           top: restLength - 4,
-          color: armed ? 'var(--accent)' : 'var(--ink-secondary)',
-          borderColor: armed ? 'var(--accent)' : 'var(--border-hairline)',
+          color: armed ? 'var(--accent)' : 'var(--ink-primary)',
+          borderColor: armed ? 'var(--accent)' : isLight ? 'rgba(20,23,28,0.18)' : 'var(--border-hairline)',
         }}
       >
         {hintText}

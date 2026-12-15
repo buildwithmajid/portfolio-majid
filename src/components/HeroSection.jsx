@@ -83,19 +83,23 @@ export default function HeroSection({ webglFallback = false }) {
       {/* Clean static 2-layer editorial fallback if WebGL is unavailable */}
       {showStaticPortrait && (
         <div className="absolute inset-0 z-0 pointer-events-none select-none overflow-hidden">
-          {isLight ? (
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_68%_24%,#FAF7F1_0%,#EFECE6_52%,#E3DED4_100%)]" />
-          ) : (
-            <img
-              src={tier.isMobile ? '/images/hero-bg-mobile.webp' : '/images/hero-bg-2k.webp'}
-              alt=""
-              className="absolute inset-0 w-full h-full object-cover opacity-85"
-            />
-          )}
+          <img
+            src={
+              isLight
+                ? tier.isMobile
+                  ? '/images/hero-bg-light-mobile.webp'
+                  : '/images/hero-bg-light-2k.webp'
+                : tier.isMobile
+                  ? '/images/hero-bg-mobile.webp'
+                  : '/images/hero-bg-2k.webp'
+            }
+            alt=""
+            className={`absolute inset-0 w-full h-full object-cover ${isLight ? 'opacity-100' : 'opacity-85'}`}
+          />
           <div className="hidden lg:flex absolute inset-0 items-center justify-center pointer-events-none">
             <span
               className={`font-editorial text-[11vw] leading-none tracking-[0.08em] whitespace-nowrap select-none -translate-y-8 ${
-                isLight ? 'text-[#111316]/10' : 'text-[#F2F0EB]/20'
+                isLight ? 'text-[#111316]/12' : 'text-[#F2F0EB]/20'
               }`}
             >
               PORTFOLIO
@@ -104,7 +108,7 @@ export default function HeroSection({ webglFallback = false }) {
           <img
             src={tier.isMobile ? '/images/hero-subject-mobile.webp' : '/images/hero-subject-2k.webp'}
             alt="Muhammad Abdul Majid editorial studio portrait"
-            className="absolute bottom-0 left-1/2 -translate-x-1/2 h-[94%] w-auto max-w-none object-contain object-bottom"
+            className="absolute bottom-0 left-1/2 -translate-x-1/2 h-[94%] w-auto max-w-none object-contain object-bottom brightness-110"
           />
         </div>
       )}

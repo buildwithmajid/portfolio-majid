@@ -10,6 +10,8 @@ const PUBLIC_DIR = path.resolve(__dirname, '../../../public');
 const REQUIRED_ASSETS = [
   { rel: 'images/hero-bg-2k.webp', maxBytes: 560 * 1024 },
   { rel: 'images/hero-bg-mobile.webp', maxBytes: 210 * 1024 },
+  { rel: 'images/hero-bg-light-2k.webp', maxBytes: 420 * 1024 },
+  { rel: 'images/hero-bg-light-mobile.webp', maxBytes: 180 * 1024 },
   { rel: 'images/hero-subject-2k.webp', maxBytes: 560 * 1024 },
   { rel: 'images/hero-subject-mobile.webp', maxBytes: 210 * 1024 },
   { rel: 'images/hero-depth.webp', maxBytes: 190 * 1024 },
