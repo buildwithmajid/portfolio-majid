@@ -148,7 +148,8 @@ function createTypographyPlaneTexture(lineText) {
   ctx.fillStyle = '#FFFFFF';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = '500 228px "Bodoni Moda", Georgia, serif';
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '18px';
+  ctx.font = '500 264px "Bodoni Moda", Georgia, serif';
   ctx.fillText(lineText, canvas.width / 2, canvas.height / 2 + 12);
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -217,7 +218,7 @@ export default function DepthPortraitMesh() {
 
   const titleTexture = useMemo(() => {
     if (!isDesktop || typeof document === 'undefined') return null;
-    return createTypographyPlaneTexture('ABDUL MAJID');
+    return createTypographyPlaneTexture('PORTFOLIO');
   }, [isDesktop]);
 
   useEffect(() => {
@@ -232,8 +233,9 @@ export default function DepthPortraitMesh() {
         ctx.fillStyle = '#FFFFFF';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.font = '500 228px "Bodoni Moda", Georgia, serif';
-        ctx.fillText('ABDUL MAJID', canvas.width / 2, canvas.height / 2 + 12);
+        if ('letterSpacing' in ctx) ctx.letterSpacing = '18px';
+        ctx.font = '500 264px "Bodoni Moda", Georgia, serif';
+        ctx.fillText('PORTFOLIO', canvas.width / 2, canvas.height / 2 + 12);
         titleTexture.needsUpdate = true;
       });
     }

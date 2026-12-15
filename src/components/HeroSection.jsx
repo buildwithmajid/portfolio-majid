@@ -93,11 +93,11 @@ export default function HeroSection({ webglFallback = false }) {
           )}
           <div className="hidden lg:flex absolute inset-0 items-center justify-center pointer-events-none">
             <span
-              className={`font-editorial text-[9.5vw] leading-none tracking-[0.04em] whitespace-nowrap select-none -translate-y-8 ${
+              className={`font-editorial text-[11vw] leading-none tracking-[0.08em] whitespace-nowrap select-none -translate-y-8 ${
                 isLight ? 'text-[#111316]/10' : 'text-[#F2F0EB]/20'
               }`}
             >
-              ABDUL MAJID
+              PORTFOLIO
             </span>
           </div>
           <img
