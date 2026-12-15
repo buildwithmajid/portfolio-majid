@@ -16,6 +16,7 @@ const REQUIRED_ASSETS = [
   { rel: 'images/studio-craft-2k.webp', maxBytes: 460 * 1024 },
   { rel: 'images/studio-craft-mobile.webp', maxBytes: 210 * 1024 },
   { rel: 'media/ambient-finale.mp4', maxBytes: 1550 * 1024 },
+  { rel: 'media/atelier-felt-piano.mp3', maxBytes: 850 * 1024 },
 ];
 
 test('Atelier Cinema v2 optimized assets exist and stay within byte budgets', () => {

@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { scrollStore } from '../lib/scrollStore';
+import { syncAudioThemeAcoustics } from '../lib/cinemaAudio';
 
 const STORAGE_KEY = 'adlmajid-theme';
 const ThemeContext = createContext(null);
@@ -37,6 +38,7 @@ export function ThemeProvider({ children }) {
 
   useEffect(() => {
     syncDocumentTheme(theme);
+    syncAudioThemeAcoustics(theme === 'light');
     try {
       window.localStorage.setItem(STORAGE_KEY, theme);
     } catch {}

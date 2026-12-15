@@ -1,6 +1,15 @@
+import { scrollStore } from './scrollStore';
+
 let audioCtx = null;
 let enabled = false;
 let ambientNodes = null;
+let musicTrack = null; // { el, source, filter, gain, usingWebAudio }
+let fadePauseTimer = 0;
+
+const MUSIC_SRC = '/media/atelier-felt-piano.mp3';
+const MUSIC_TARGET_GAIN = 0.44;
+const DARK_FILTER_HZ = 2350;
+const LIGHT_FILTER_HZ = 14000;
 
 function getContext() {
   if (typeof window === 'undefined') return null;
@@ -15,7 +24,12 @@ function getContext() {
   return audioCtx;
 }
 
-function startAmbientGalleryPad() {
+function getTargetFilterFreq(isLight) {
+  return isLight ? LIGHT_FILTER_HZ : DARK_FILTER_HZ;
+}
+
+// Procedural D-minor-9 drone fallback if MP3 fails offline
+function startFallbackDrone() {
   const ctx = getContext();
   if (!ctx || ambientNodes) return;
 
@@ -28,7 +42,6 @@ function startAmbientGalleryPad() {
   master.gain.setValueAtTime(0.0001, ctx.currentTime);
   master.gain.linearRampToValueAtTime(0.022, ctx.currentTime + 1.4);
 
-  // Subtle warm architectural D-minor-9 harmonic drone (zero distraction, gallery serenity)
   const freqs = [73.42, 110.0, 164.81, 220.0];
   const oscs = freqs.map((f, i) => {
     const osc = ctx.createOscillator();
@@ -49,7 +62,7 @@ function startAmbientGalleryPad() {
   ambientNodes = { master, filter, oscs };
 }
 
-function stopAmbientGalleryPad() {
+function stopFallbackDrone() {
   if (!ambientNodes || !audioCtx) return;
   const { master, oscs } = ambientNodes;
   ambientNodes = null;
@@ -69,6 +82,131 @@ function stopAmbientGalleryPad() {
   } catch {}
 }
 
+// Lazy-load bespoke Felt Piano & Warm Analog Pad soundtrack only on explicit user opt-in
+function ensureMusicTrack() {
+  if (typeof window === 'undefined') return null;
+  if (musicTrack) return musicTrack;
+
+  const el = new Audio(MUSIC_SRC);
+  el.loop = true;
+  el.preload = 'auto';
+  el.crossOrigin = 'anonymous';
+
+  el.addEventListener('error', () => {
+    if (enabled) startFallbackDrone();
+  });
+
+  // Pause gently when tab goes into background, resume smoothly when returning
+  document.addEventListener('visibilitychange', () => {
+    if (!musicTrack) return;
+    if (document.hidden && !musicTrack.el.paused) {
+      musicTrack.el.pause();
+    } else if (!document.hidden && enabled) {
+      musicTrack.el.play().catch(() => {});
+    }
+  });
+
+  const ctx = getContext();
+  if (ctx) {
+    try {
+      const source = ctx.createMediaElementSource(el);
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(
+        getTargetFilterFreq(scrollStore.theme === 'light'),
+        ctx.currentTime
+      );
+      filter.Q.setValueAtTime(0.65, ctx.currentTime);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+
+      source.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+
+      musicTrack = { el, source, filter, gain, usingWebAudio: true };
+      return musicTrack;
+    } catch {
+      // Fallback to direct HTMLAudio volume if Web Audio media source is restricted
+    }
+  }
+
+  el.volume = 0;
+  musicTrack = { el, source: null, filter: null, gain: null, usingWebAudio: false };
+  return musicTrack;
+}
+
+function startAtelierSoundtrack() {
+  const track = ensureMusicTrack();
+  if (!track) {
+    startFallbackDrone();
+    return;
+  }
+
+  if (fadePauseTimer) {
+    window.clearTimeout(fadePauseTimer);
+    fadePauseTimer = 0;
+  }
+
+  const ctx = getContext();
+  const playPromise = track.el.play();
+  if (playPromise && typeof playPromise.catch === 'function') {
+    playPromise.catch(() => {
+      if (enabled) startFallbackDrone();
+    });
+  }
+
+  if (track.usingWebAudio && ctx && track.gain && track.filter) {
+    const now = ctx.currentTime;
+    const isLight = scrollStore.theme === 'light';
+    track.filter.frequency.cancelScheduledValues(now);
+    track.filter.frequency.setValueAtTime(getTargetFilterFreq(isLight), now);
+
+    track.gain.gain.cancelScheduledValues(now);
+    track.gain.gain.setValueAtTime(Math.max(0.0001, track.gain.gain.value), now);
+    track.gain.gain.linearRampToValueAtTime(MUSIC_TARGET_GAIN, now + 1.35);
+  } else {
+    track.el.volume = MUSIC_TARGET_GAIN;
+  }
+}
+
+function stopAtelierSoundtrack() {
+  stopFallbackDrone();
+  if (!musicTrack) return;
+
+  const ctx = audioCtx;
+  if (musicTrack.usingWebAudio && ctx && musicTrack.gain) {
+    const now = ctx.currentTime;
+    musicTrack.gain.gain.cancelScheduledValues(now);
+    musicTrack.gain.gain.setValueAtTime(Math.max(0.0001, musicTrack.gain.gain.value), now);
+    musicTrack.gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.52);
+    fadePauseTimer = window.setTimeout(() => {
+      if (!enabled && musicTrack) {
+        musicTrack.el.pause();
+      }
+      fadePauseTimer = 0;
+    }, 560);
+  } else {
+    musicTrack.el.pause();
+  }
+}
+
+// Smoothly morphs room acoustics when pulling the brass lamp cord (Warm Night Studio <-> Bright Daylight Gallery)
+export function syncAudioThemeAcoustics(isLight) {
+  if (!musicTrack || !musicTrack.usingWebAudio || !musicTrack.filter || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  const targetFreq = getTargetFilterFreq(Boolean(isLight));
+  try {
+    musicTrack.filter.frequency.cancelScheduledValues(now);
+    musicTrack.filter.frequency.setValueAtTime(
+      Math.max(200, musicTrack.filter.frequency.value),
+      now
+    );
+    musicTrack.filter.frequency.exponentialRampToValueAtTime(targetFreq, now + 0.65);
+  } catch {}
+}
+
 export function isSoundEnabled() {
   return enabled;
 }
@@ -77,9 +215,9 @@ export function setSoundEnabled(next) {
   enabled = Boolean(next);
   if (enabled) {
     playShutterClick();
-    startAmbientGalleryPad();
+    startAtelierSoundtrack();
   } else {
-    stopAmbientGalleryPad();
+    stopAtelierSoundtrack();
   }
 }
 
