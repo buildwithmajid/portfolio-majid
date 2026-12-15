@@ -682,7 +682,7 @@ export default function AgentSwarmOverlay({ onTourStateChange, tourTriggerId = 0
     [tier.isMobile, wakeEngine]
   );
 
-  // HYBRID MODE 1: Fast architectural Hero Blueprint Sweep right as OpeningCurtain clears
+  // HYBRID MODE 1: Fast architectural Hero Blueprint Sweep timed right as Split Shutters part (~1.38s)
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) return undefined;
@@ -699,7 +699,7 @@ export default function AgentSwarmOverlay({ onTourStateChange, tourTriggerId = 0
         revealDom: false,
         showRulersBriefly: true,
       });
-    }, 520);
+    }, 1360);
 
     return () => window.clearTimeout(timer);
   }, [enqueueElements]);

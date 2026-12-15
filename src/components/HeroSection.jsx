@@ -137,7 +137,7 @@ export default function HeroSection({ webglFallback = false }) {
                   className="inline-block"
                   initial={{ y: '100%', opacity: 0 }}
                   animate={{ y: '0%', opacity: 1 }}
-                  transition={{ duration: 0.72, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: 0.72, delay: 1.12, ease: [0.22, 1, 0.36, 1] }}
                 >
                   {t.hero.nameLine1}
                 </motion.span>
@@ -147,7 +147,7 @@ export default function HeroSection({ webglFallback = false }) {
                   className="inline-block italic opacity-92"
                   initial={{ y: '100%', opacity: 0 }}
                   animate={{ y: '0%', opacity: 1 }}
-                  transition={{ duration: 0.72, delay: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: 0.72, delay: 1.22, ease: [0.22, 1, 0.36, 1] }}
                 >
                   {t.hero.nameLine2}
                 </motion.span>
@@ -159,7 +159,7 @@ export default function HeroSection({ webglFallback = false }) {
               data-agent-section="hero"
               initial={{ y: 18, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              transition={{ duration: 0.68, delay: 0.52, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.68, delay: 1.32, ease: [0.22, 1, 0.36, 1] }}
               className="max-w-xl text-sm sm:text-[15px] leading-relaxed text-[var(--ink-secondary)]"
             >
               {t.hero.role}
@@ -170,7 +170,7 @@ export default function HeroSection({ webglFallback = false }) {
           <motion.div
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.7, delay: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.7, delay: 1.34, ease: [0.22, 1, 0.36, 1] }}
             className="lg:col-span-5 flex flex-col lg:items-end gap-4"
           >
             <div
