@@ -7,6 +7,7 @@ import { detectDeviceTier } from '../lib/deviceTier';
 import { playShutterClick } from '../lib/cinemaAudio';
 import { scrollStore } from '../lib/scrollStore';
 import AnimatedMetric from './AnimatedMetric';
+import OpticalTiltCard from './OpticalTiltCard';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -142,7 +143,10 @@ export default function CraftSection({ onOpenProject }) {
             {/* Left Pinned Editorial Column: Studio Portrait + Metric Ledger */}
             <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-8">
               <figure data-agent-layer="3D" className="space-y-3">
-                <div className="overflow-hidden rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] aspect-[3/4] shadow-[var(--shadow-editorial)]">
+                <OpticalTiltCard
+                  maxTilt={4.2}
+                  className="overflow-hidden rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] aspect-[3/4] shadow-[var(--shadow-editorial)]"
+                >
                   <img
                     ref={photoRef}
                     src={portraitSrc}
@@ -150,7 +154,7 @@ export default function CraftSection({ onOpenProject }) {
                     loading="lazy"
                     className="w-full h-full object-cover object-center will-change-transform"
                   />
-                </div>
+                </OpticalTiltCard>
                 <figcaption className="flex items-center justify-between font-mono-tech text-[11px] tracking-[0.1em] uppercase text-[var(--ink-muted)]">
                   <span>{t.craft.portraitCaption}</span>
                   <span>3.80 GPA · UNDIP</span>

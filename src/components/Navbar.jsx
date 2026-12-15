@@ -1,10 +1,45 @@
-import React, { useEffect, useState } from 'react';
-import { Download, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Download, Sparkles, VolumeX } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import { LINKS } from '../data/content';
-import { isSoundEnabled, playShutterClick, setSoundEnabled } from '../lib/cinemaAudio';
+import { getAudioBands, isSoundEnabled, playShutterClick, setSoundEnabled } from '../lib/cinemaAudio';
 import { scrollStore } from '../lib/scrollStore';
+
+function AudioEqualizerBars() {
+  const barRefs = useRef([]);
+
+  useEffect(() => {
+    let rafId = 0;
+    const tick = () => {
+      const bands = getAudioBands();
+      for (let i = 0; i < 3; i++) {
+        const el = barRefs.current[i];
+        if (el) {
+          el.style.transform = `scaleY(${bands[i].toFixed(3)})`;
+        }
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, []);
+
+  return (
+    <span className="inline-flex items-end justify-center gap-[2px] h-3.5 w-3.5" aria-hidden="true">
+      {[0, 1, 2].map((i) => (
+        <span
+          key={i}
+          ref={(el) => {
+            barRefs.current[i] = el;
+          }}
+          className="w-[2px] h-full rounded-full bg-[var(--accent)] origin-bottom will-change-transform"
+          style={{ transform: 'scaleY(0.35)' }}
+        />
+      ))}
+    </span>
+  );
+}
 
 export default function Navbar({ onStartAgentTour, tourActive = false }) {
   const { lang, setLang, t } = useLanguage();
@@ -118,9 +153,13 @@ export default function Navbar({ onStartAgentTour, tourActive = false }) {
             onClick={toggleSound}
             aria-label={soundOn ? t.nav.soundOn : t.nav.soundOff}
             title={soundOn ? t.nav.soundOn : t.nav.soundOff}
-            className="h-8 w-8 rounded-full border border-[var(--border-hairline)] text-[var(--ink-primary)] hover:bg-[var(--pill-hover)] inline-flex items-center justify-center transition-colors cursor-pointer"
+            className={`h-8 w-8 rounded-full border inline-flex items-center justify-center transition-colors cursor-pointer ${
+              soundOn
+                ? 'border-[var(--accent)]/70 bg-[var(--accent)]/12 text-[var(--accent)]'
+                : 'border-[var(--border-hairline)] text-[var(--ink-primary)] hover:bg-[var(--pill-hover)]'
+            }`}
           >
-            {soundOn ? <Volume2 className="w-3.5 h-3.5 text-[var(--accent)]" /> : <VolumeX className="w-3.5 h-3.5" />}
+            {soundOn ? <AudioEqualizerBars /> : <VolumeX className="w-3.5 h-3.5" />}
           </button>
 
           <a

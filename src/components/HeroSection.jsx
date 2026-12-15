@@ -10,6 +10,7 @@ import { detectDeviceTier } from '../lib/deviceTier';
 import { playShutterClick } from '../lib/cinemaAudio';
 import { scrollStore } from '../lib/scrollStore';
 import Magnetic from './Magnetic';
+import LiveStudioClock from './LiveStudioClock';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -175,13 +176,15 @@ export default function HeroSection({ webglFallback = false }) {
             <div
               data-agent-layer="SYS"
               data-agent-section="hero"
-              className="inline-flex items-center gap-2 text-[11px] font-mono-tech tracking-[0.12em] uppercase text-[var(--accent-soft)]"
+              className="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full optical-glass text-[10.5px] sm:text-[11px] font-mono-tech tracking-[0.11em] uppercase text-[var(--accent)]"
             >
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--accent)] opacity-45" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--accent)]" />
               </span>
               <span>{t.hero.availability}</span>
+              <span className="opacity-35" aria-hidden="true">·</span>
+              <LiveStudioClock className="text-[var(--ink-secondary)]" />
             </div>
 
             <dl

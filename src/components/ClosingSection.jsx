@@ -10,6 +10,7 @@ import { safeExternalUrl } from '../lib/safeUrl';
 import { playCopyChime, playShutterClick } from '../lib/cinemaAudio';
 import { scrollStore } from '../lib/scrollStore';
 import Magnetic from './Magnetic';
+import StudioPressCard from './StudioPressCard';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -150,47 +151,53 @@ export default function ClosingSection() {
         />
 
         <div className="relative z-10 max-w-[1320px] mx-auto px-5 sm:px-10 space-y-16 w-full">
-          <div data-agent-layer="UI" className="max-w-3xl space-y-6">
-            <h2 className="font-editorial text-4xl sm:text-6xl xl:text-[4.8rem] leading-[1.02] tracking-[-0.025em] text-[var(--ink-primary)] font-normal">
-              {t.closing.heading.split(' ').map((word, idx) => (
-                <span key={`${word}-${idx}`} className="inline-block overflow-hidden align-bottom mr-[0.26em] pb-1">
-                  <span className="closing-word inline-block">{word}</span>
-                </span>
-              ))}
-            </h2>
-            <p className="text-sm sm:text-base leading-relaxed text-[var(--ink-secondary)] max-w-xl">
-              {t.closing.subtitle}
-            </p>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-end">
+            <div data-agent-layer="UI" className="lg:col-span-7 space-y-6">
+              <h2 className="font-editorial text-4xl sm:text-6xl xl:text-[4.6rem] leading-[1.02] tracking-[-0.025em] text-[var(--ink-primary)] font-normal">
+                {t.closing.heading.split(' ').map((word, idx) => (
+                  <span key={`${word}-${idx}`} className="inline-block overflow-hidden align-bottom mr-[0.26em] pb-1">
+                    <span className="closing-word inline-block">{word}</span>
+                  </span>
+                ))}
+              </h2>
+              <p className="text-sm sm:text-base leading-relaxed text-[var(--ink-secondary)] max-w-xl">
+                {t.closing.subtitle}
+              </p>
 
-            <div data-agent-layer="API" className="flex flex-wrap items-center gap-3 pt-2">
-              <Magnetic>
-                <button
-                  type="button"
-                  data-cursor="interactive"
-                  onClick={handleCopyEmail}
-                  className="h-12 px-6 rounded-full bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] hover:bg-[var(--btn-primary-hover-bg)] hover:text-[var(--btn-primary-hover-ink)] transition-colors text-xs sm:text-sm font-semibold tracking-[0.03em] inline-flex items-center gap-2 cursor-pointer"
-                >
-                  {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                  <span>{copied ? t.closing.copied : t.closing.copyEmail}</span>
-                </button>
-              </Magnetic>
+              <div data-agent-layer="API" className="flex flex-wrap items-center gap-3 pt-2">
+                <Magnetic>
+                  <button
+                    type="button"
+                    data-cursor="interactive"
+                    onClick={handleCopyEmail}
+                    className="h-12 px-6 rounded-full bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] hover:bg-[var(--btn-primary-hover-bg)] hover:text-[var(--btn-primary-hover-ink)] transition-colors text-xs sm:text-sm font-semibold tracking-[0.03em] inline-flex items-center gap-2 cursor-pointer"
+                  >
+                    {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                    <span>{copied ? t.closing.copied : t.closing.copyEmail}</span>
+                  </button>
+                </Magnetic>
 
-              <Magnetic strength={0.2}>
-                <a
-                  href={LINKS.cvPdf}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-cursor="open"
-                  onClick={() => playShutterClick()}
-                  className="h-12 px-6 rounded-full border border-[var(--border-medium)] bg-[var(--surface-glass)] backdrop-blur-md text-xs sm:text-sm font-medium text-[var(--ink-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors inline-flex items-center gap-2"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>{t.closing.downloadCv}</span>
-                </a>
-              </Magnetic>
+                <Magnetic strength={0.2}>
+                  <a
+                    href={LINKS.cvPdf}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-cursor="open"
+                    onClick={() => playShutterClick()}
+                    className="h-12 px-6 rounded-full border border-[var(--border-medium)] bg-[var(--surface-glass)] backdrop-blur-md text-xs sm:text-sm font-medium text-[var(--ink-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors inline-flex items-center gap-2"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>{t.closing.downloadCv}</span>
+                  </a>
+                </Magnetic>
+              </div>
+
+              <p className="font-mono-tech text-xs text-[var(--ink-muted)] pt-1">{LINKS.email}</p>
             </div>
 
-            <p className="font-mono-tech text-xs text-[var(--ink-muted)] pt-1">{LINKS.email}</p>
+            <div className="lg:col-span-5 flex lg:justify-end">
+              <StudioPressCard />
+            </div>
           </div>
 
           <div

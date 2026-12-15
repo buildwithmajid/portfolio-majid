@@ -3,7 +3,7 @@ import { scrollStore } from './scrollStore';
 let audioCtx = null;
 let enabled = false;
 let ambientNodes = null;
-let musicTrack = null; // { el, source, filter, gain, usingWebAudio }
+let musicTrack = null; // { el, source, filter, gain, analyser, bins, usingWebAudio }
 let fadePauseTimer = 0;
 
 const MUSIC_SRC = '/media/atelier-felt-piano.mp3';
@@ -121,11 +121,17 @@ function ensureMusicTrack() {
       const gain = ctx.createGain();
       gain.gain.setValueAtTime(0.0001, ctx.currentTime);
 
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 64;
+      analyser.smoothingTimeConstant = 0.78;
+      const bins = new Uint8Array(analyser.frequencyBinCount);
+
       source.connect(filter);
       filter.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(analyser);
+      analyser.connect(ctx.destination);
 
-      musicTrack = { el, source, filter, gain, usingWebAudio: true };
+      musicTrack = { el, source, filter, gain, analyser, bins, usingWebAudio: true };
       return musicTrack;
     } catch {
       // Fallback to direct HTMLAudio volume if Web Audio media source is restricted
@@ -133,7 +139,7 @@ function ensureMusicTrack() {
   }
 
   el.volume = 0;
-  musicTrack = { el, source: null, filter: null, gain: null, usingWebAudio: false };
+  musicTrack = { el, source: null, filter: null, gain: null, analyser: null, bins: null, usingWebAudio: false };
   return musicTrack;
 }
 
@@ -209,6 +215,33 @@ export function syncAudioThemeAcoustics(isLight) {
 
 export function isSoundEnabled() {
   return enabled;
+}
+
+// Returns 3 normalized live frequency bands (0.2..1.0) for the Navbar micro-equalizer
+export function getAudioBands() {
+  if (!enabled) return [0.22, 0.22, 0.22];
+  if (musicTrack?.usingWebAudio && musicTrack.analyser && musicTrack.bins) {
+    musicTrack.analyser.getByteFrequencyData(musicTrack.bins);
+    const b = musicTrack.bins;
+    const low = ((b[1] + b[2] + b[3]) / (3 * 255)) * 1.45;
+    const mid = ((b[4] + b[6] + b[8]) / (3 * 255)) * 1.7;
+    const high = ((b[10] + b[13] + b[16]) / (3 * 255)) * 2.1;
+    const activeEnergy = low + mid + high;
+    if (activeEnergy > 0.04) {
+      return [
+        Math.max(0.22, Math.min(1, 0.22 + low)),
+        Math.max(0.28, Math.min(1, 0.25 + mid)),
+        Math.max(0.22, Math.min(1, 0.2 + high)),
+      ];
+    }
+  }
+  // Gentle organic breathing fallback while audio buffers or in direct HTMLAudio mode
+  const t = performance.now() * 0.0032;
+  return [
+    0.34 + 0.34 * Math.abs(Math.sin(t)),
+    0.42 + 0.44 * Math.abs(Math.sin(t * 1.35 + 1.1)),
+    0.3 + 0.36 * Math.abs(Math.sin(t * 0.92 + 2.2)),
+  ];
 }
 
 export function setSoundEnabled(next) {

@@ -9,6 +9,7 @@ import { safeExternalUrl, safeMediaUrl } from '../lib/safeUrl';
 import { playShutterClick } from '../lib/cinemaAudio';
 import { scrollStore, setFilteredProjectCount } from '../lib/scrollStore';
 import Magnetic from './Magnetic';
+import OpticalTiltCard from './OpticalTiltCard';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -146,8 +147,10 @@ export default function ProjectsShowcase({
                   }}
                   className="group border-t border-[var(--border-hairline)] pt-6 flex flex-col gap-5"
                 >
-                  <button
+                  <OpticalTiltCard
+                    as="button"
                     type="button"
+                    maxTilt={5.8}
                     data-cursor="view"
                     onClick={() => {
                       playShutterClick();
@@ -167,7 +170,7 @@ export default function ProjectsShowcase({
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent opacity-60 group-hover:opacity-35 transition-opacity duration-500"
                     />
-                  </button>
+                  </OpticalTiltCard>
 
                   <div className="space-y-3 flex-1 flex flex-col justify-between">
                     <div className="space-y-2.5">

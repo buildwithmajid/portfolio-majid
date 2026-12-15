@@ -30,7 +30,9 @@ const DUST_VERTEX_SHADER = /* glsl */ `
     gl_PointSize = clamp(depthSize * uPixelRatio, 1.2, 12.0);
 
     float twinkle = 0.45 + 0.55 * sin(t * 1.1);
-    vAlpha = twinkle * 0.22 * uFade;
+    // Motes glow brighter when drifting inside the diagonal upper-right studio light beam
+    float beamBoost = smoothstep(-0.8, 2.2, pos.x * 0.72 + pos.y * 0.58);
+    vAlpha = twinkle * (0.18 + beamBoost * 0.24) * uFade;
   }
 `;
 

@@ -1,10 +1,12 @@
-import React, { useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ExternalLink, Github, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { safeExternalUrl, safeMediaUrl } from '../lib/safeUrl';
 import { playShutterClick } from '../lib/cinemaAudio';
 import { scrollStore } from '../lib/scrollStore';
+
+const StudioDisplayMockup = lazy(() => import('./three/StudioDisplayMockup'));
 
 export default function ProjectDrawer({ project, onClose }) {
   const { t } = useLanguage();
@@ -93,13 +95,23 @@ export default function ProjectDrawer({ project, onClose }) {
 
             <div className="px-6 sm:px-8 py-8 space-y-8">
               {imgSrc && (
-                <div className="overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] aspect-[16/10]">
-                  <img
-                    src={imgSrc}
-                    alt={`${project.title} preview`}
-                    className="w-full h-full object-cover"
+                <Suspense
+                  fallback={
+                    <div className="overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)] aspect-[16/10.5]">
+                      <img
+                        src={imgSrc}
+                        alt={`${project.title} preview`}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  }
+                >
+                  <StudioDisplayMockup
+                    imgSrc={imgSrc}
+                    title={project.title}
+                    hintText={t.nav.displayHint}
                   />
-                </div>
+                </Suspense>
               )}
 
               <div className="space-y-4">
